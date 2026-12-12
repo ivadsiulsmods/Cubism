@@ -11,13 +11,11 @@ import dev.cubism.worldgen.structure.WholeRooms;
 import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -119,17 +117,18 @@ public abstract class StructureMixin {
 	 */
 	@WrapMethod(method = "generate")
 	private StructureStart cubism$startFits(
-		Holder<Structure> selected, ResourceKey<Level> dimension, RegistryAccess registryAccess, ChunkGenerator chunkGenerator,
-		BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager templates, long seed,
+		RegistryAccess registryAccess, ChunkGenerator chunkGenerator,
+		BiomeSource biomeSource, RandomState randomState, StructureTemplateManager templates, long seed,
 		ChunkPos chunk, int references, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome, Operation<StructureStart> original
 	) {
+		Holder<Structure> selected = registryAccess.registryOrThrow(Registries.STRUCTURE).wrapAsHolder((Structure) (Object) this);
 		SeamLayout layout = SeamLayout.of(chunkGenerator);
 		if (layout != null && layout.nether && selected.is(BuiltinStructures.BASTION_REMNANT)) {
 			// The bastions of a finite Nether are guaranteed, and the faces of some seeds are all basalt deltas.
 			validBiome = biome -> true;
 		}
 		StructureStart start = original.call(
-			selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, templates, seed, chunk, references, heightAccessor, validBiome);
+			registryAccess, chunkGenerator, biomeSource, randomState, templates, seed, chunk, references, heightAccessor, validBiome);
 		if (!start.isValid() || layout == null) {
 			return start;
 		}
@@ -157,7 +156,7 @@ public abstract class StructureMixin {
 						continue;
 					}
 					StructureStart retry = original.call(
-						selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, templates, seed, moved, references, heightAccessor, validBiome);
+						registryAccess, chunkGenerator, biomeSource, randomState, templates, seed, moved, references, heightAccessor, validBiome);
 					if (retry.isValid()) {
 						return cubism$audit(selected, new StructureStart(selected.value(), chunk, references, new PiecesContainer(WholeRooms.offEdge(layout, retry).getPieces())));
 					}
@@ -178,7 +177,7 @@ public abstract class StructureMixin {
 			for (int tries = 1; tries <= FORTRESS_TRIES; tries++) {
 				ChunkPos other = new ChunkPos(chunk.x + tries, chunk.z);
 				StructureStart retry = original.call(
-					selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, templates, seed, other, references, heightAccessor, validBiome);
+					registryAccess, chunkGenerator, biomeSource, randomState, templates, seed, other, references, heightAccessor, validBiome);
 				if (!retry.isValid()) {
 					continue;
 				}
@@ -199,7 +198,7 @@ public abstract class StructureMixin {
 				break;
 			}
 			StructureStart retry = original.call(
-				selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, templates, seed, moved, references, heightAccessor, validBiome);
+				registryAccess, chunkGenerator, biomeSource, randomState, templates, seed, moved, references, heightAccessor, validBiome);
 			StructureStart settledRetry = retry.isValid() ? StructureMargins.settle(layout, selected, retry) : null;
 			if (settledRetry != null) {
 				// The start stays in the chunk of its placement, which is where vanilla looks for it.

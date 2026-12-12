@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin({SpreadingSnowyDirtBlock.class, MushroomBlock.class, GrassBlock.class})
 public abstract class RandomSpreadMixin {
-	@ModifyExpressionValue(method = {"randomTick", "performBonemeal"}, require = 1, allow = 2, at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;offset(III)Lnet/minecraft/core/BlockPos;"))
+	@ModifyExpressionValue(method = {"randomTick", "performBonemeal"}, require = 1, allow = 4, at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;offset(III)Lnet/minecraft/core/BlockPos;"))
 	private BlockPos cubism$spreadAcross(BlockPos target, @Local(argsOnly = true) ServerLevel level) {
 		return SeamContact.real(level, target);
 	}

@@ -3,7 +3,6 @@ package dev.cubism.client.mixin.player;
 import dev.cubism.client.compat.BarrelRoll;
 import dev.cubism.client.CubeFlight;
 import dev.cubism.client.render.SeamRenderer;
-import dev.cubism.seam.SeamContact;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.debug.LoadTrace;
 import dev.cubism.client.SeamClient;
@@ -13,18 +12,13 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.AxisAngle4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -317,28 +311,6 @@ public abstract class CameraMixin {
 		Vec3 feet = this.entity.getPosition(partialTicks);
 		Vec3 seat = this.entity instanceof LocalPlayer player ? CubeFlight.seatShift(player, partialTicks) : null;
 		this.cubism$placeEye(partialTicks, seat == null ? feet : feet.add(seat));
-	}
-
-	/**
-	 * Vanilla puts the camera of a rider in a cart of the experimental physics on the place the cart eases through,
-	 * with the eye straight up. Over an edge the eye then stood off the up of the curve: the view moved to the side
-	 * while the cart moved, and for three ticks of each update of the server for a cart that stood still.
-	 */
-	@WrapOperation(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(Lnet/minecraft/world/phys/Vec3;)V"))
-	private void cubism$placeCartEyeInFrame(Camera camera, Vec3 position, Operation<Void> original, float partialTicks) {
-		original.call(camera, position);
-		this.cubism$placeEye(partialTicks, position.subtract(0.0, Mth.lerp(partialTicks, this.eyeHeightOld, this.eyeHeight), 0.0));
-	}
-
-	/**
-	 * A spectator with the eye in a solid block draws without occlusion culling, and sees the caves through the rock.
-	 * Past the diagonal, the storage of the camera face is air and the rock there is the rock of the next face, so
-	 * culling came back on within a block or two of an edge and the far caves disappeared.
-	 */
-	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
-	private BlockState cubism$eyeBlockAcrossSeam(Level level, BlockPos pos, Operation<BlockState> original) {
-		return SeamContact.touched(level, pos, original.call(level, pos));
 	}
 
 	/** Places the eye of an entity with its feet at {@code feet} along the up of its frame. */

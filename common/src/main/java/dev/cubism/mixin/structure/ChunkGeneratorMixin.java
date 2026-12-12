@@ -68,10 +68,10 @@ public abstract class ChunkGeneratorMixin {
 		StructureManager structureManager,
 		ChunkAccess centerChunk,
 		StructureTemplateManager templates,
-		ResourceKey<Level> level,
 		CallbackInfo ci
 	) {
 		if ((Object) this instanceof NoiseBasedChunkGenerator generator && SeamLayout.isSeam(generator)) {
+			ResourceKey<Level> level = SeamLayout.of(generator).nether ? Level.NETHER : Level.OVERWORLD;
 			FoldedStarts.addTo(generator, registries, state, structureManager, centerChunk, templates, level);
 		}
 	}

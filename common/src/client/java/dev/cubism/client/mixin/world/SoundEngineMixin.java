@@ -30,13 +30,12 @@ public abstract class SoundEngineMixin {
 	@Shadow @Final private Map<SoundInstance, ChannelAccess.ChannelHandle> instanceToChannel;
 	@Unique private int cubism$cameraFace = -1;
 
-	// NeoForge moves the body of play into playWithoutEvent.
-	@ModifyExpressionValue(method = {"play", "playWithoutEvent"}, at = @At(value = "NEW", target = "(DDD)Lnet/minecraft/world/phys/Vec3;"))
+	@ModifyExpressionValue(method = "play", at = @At(value = "NEW", target = "(DDD)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 cubism$playAcrossSeam(Vec3 position, @Local(argsOnly = true) SoundInstance instance) {
 		return cubism$heardAt(position, instance);
 	}
 
-	@ModifyExpressionValue(method = "tickInGameSound", at = @At(value = "NEW", target = "(DDD)Lnet/minecraft/world/phys/Vec3;"))
+	@ModifyExpressionValue(method = "tickNonPaused", at = @At(value = "NEW", target = "(DDD)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 cubism$tickAcrossSeam(Vec3 position, @Local TickableSoundInstance instance) {
 		return cubism$heardAt(position, instance);
 	}

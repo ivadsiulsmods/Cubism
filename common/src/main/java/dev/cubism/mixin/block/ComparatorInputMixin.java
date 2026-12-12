@@ -21,12 +21,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ComparatorInputMixin {
 	@WrapOperation(
 		method = "getInputSignal",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getAnalogOutputSignal(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getAnalogOutputSignal(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I")
 	)
-	private int cubism$measureAcrossSeam(BlockState state, Level level, BlockPos pos, Direction direction, Operation<Integer> original) {
+	private int cubism$measureAcrossSeam(BlockState state, Level level, BlockPos pos, Operation<Integer> original) {
 		BlockPos owner = SeamContact.loadedOwner(level, pos);
-		return owner == null ? original.call(state, level, pos, direction)
-			: original.call(state, level, owner, SeamContact.turned(level, pos, owner, direction));
+		return owner == null ? original.call(state, level, pos)
+			: original.call(state, level, owner);
 	}
 
 	@WrapOperation(

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(CompassItemPropertyFunction.class)
 public abstract class CompassAngleStateMixin {
 	@ModifyVariable(method = "getAngleFromEntityToPos", at = @At("STORE"), ordinal = 0)
-	private static Vec3 cubism$unfoldTarget(Vec3 target, Entity owner) {
+	private Vec3 cubism$unfoldTarget(Vec3 target, Entity owner) {
 		SeamLayout layout = SeamClient.layout;
 		return layout == null ? target : SeamPaths.aim(layout, owner.position(), target);
 	}

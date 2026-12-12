@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
 	@WrapOperation(method = "setupColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMinBuildHeight()I"))
-	private int cubism$noVoidDarkness(ClientLevel level, Operation<Integer> original) {
+	private static int cubism$noVoidDarkness(ClientLevel level, Operation<Integer> original) {
 		return SeamLayout.of(level) == null ? original.call(level) : Integer.MIN_VALUE / 2;
 	}
 

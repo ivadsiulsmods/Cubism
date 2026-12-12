@@ -19,6 +19,7 @@
 		"player.AbstractClientPlayerMixin",
 		"player.ElytraAnimationStateMixin",
 		"player.EntityPickMixin",
+		"player.GameRendererPickMixin",
 		"player.LocalPlayerMixin",
 		"player.MinecraftMixin",
 		"player.MultiPlayerGameModeMixin",

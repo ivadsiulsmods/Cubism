@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FogRenderer.class)
 public abstract class AtmosphericFogEnvironmentMixin {
 	@WrapOperation(method = "setupColor", at = @At(value = "INVOKE", target = "Lorg/joml/Vector3f;dot(Lorg/joml/Vector3fc;)F"))
-	private float cubism$noSunriseTint(Vector3f forward, Vector3fc toSun, Operation<Float> original) {
+	private static float cubism$noSunriseTint(Vector3f forward, Vector3fc toSun, Operation<Float> original) {
 		return CubeSky.active() ? 0.0F : original.call(forward, toSun);
 	}
 }

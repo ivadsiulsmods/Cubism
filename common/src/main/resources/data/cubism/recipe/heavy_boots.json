@@ -1,9 +1,15 @@
 {
   "type": "minecraft:smithing_transform",
-  "addition": "minecraft:heavy_core",
-  "base": "minecraft:iron_boots",
+  "addition": {
+    "item": "minecraft:heavy_core"
+  },
+  "base": {
+    "item": "minecraft:iron_boots"
+  },
   "result": {
     "id": "cubism:heavy_boots"
   },
-  "template": "cubism:heavy_upgrade_smithing_template"
+  "template": {
+    "item": "cubism:heavy_upgrade_smithing_template"
+  }
 }

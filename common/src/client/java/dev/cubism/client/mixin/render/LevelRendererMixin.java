@@ -12,6 +12,7 @@ import dev.cubism.client.debug.LoadTraceClient;
 import dev.cubism.client.render.CubeSky;
 import dev.cubism.client.render.SeamRenderer;
 import dev.cubism.cube.SeamLayout;
+import dev.cubism.seam.SeamContact;
 import dev.cubism.seam.SeamInteraction;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -264,6 +265,19 @@ public abstract class LevelRendererMixin {
 	) {
 		SeamRenderer.renderBlockEntities(this.blockEntityRenderDispatcher, camera.getPosition(), deltaTracker.getGameTimeDeltaPartialTick(false), poseStack, buffers);
 		SeamRenderer.renderCracks((LevelRenderer) (Object) this, camera.getPosition(), poseStack);
+	}
+
+	/**
+	 * A spectator with the eye in a solid block draws without occlusion culling, and sees the caves through the rock.
+	 * Past the diagonal, the storage of the camera face is air and the rock there is the rock of the next face, so
+	 * culling came back on within a block or two of an edge and the far caves disappeared.
+	 */
+	@WrapOperation(
+		method = "setupRender",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
+	)
+	private BlockState cubism$eyeBlockAcrossSeam(ClientLevel level, BlockPos pos, Operation<BlockState> original) {
+		return SeamContact.touched(level, pos, original.call(level, pos));
 	}
 
 	/** A targeted block across a seam is stored in another face region. Its outline goes where the block shows. */

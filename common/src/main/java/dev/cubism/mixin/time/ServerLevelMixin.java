@@ -66,9 +66,9 @@ public abstract class ServerLevelMixin {
 		return BlockPos.containing(this.cubism$viewer(player, x, z));
 	}
 
-	@WrapOperation(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D"))
-	private double cubism$explosionViewer(ServerPlayer player, Vec3 center, Operation<Double> original) {
-		return this.cubism$viewer(player, center.x, center.z).distanceToSqr(center);
+	@WrapOperation(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;distanceToSqr(DDD)D"))
+	private double cubism$explosionViewer(ServerPlayer player, double x, double y, double z, Operation<Double> original) {
+		return this.cubism$viewer(player, x, z).distanceToSqr(x, y, z);
 	}
 
 	private Vec3 cubism$viewer(ServerPlayer player, BlockPos pos) {

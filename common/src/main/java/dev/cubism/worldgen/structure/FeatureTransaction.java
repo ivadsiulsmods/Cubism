@@ -28,6 +28,7 @@ public final class FeatureTransaction {
 	 */
 	private static final int REACH = 64;
 	private static final ThreadLocal<@Nullable FeatureTransaction> OPEN = new ThreadLocal<>();
+	private static final ThreadLocal<@Nullable SeamLayout> CURRENT_LAYOUT = new ThreadLocal<>();
 
 	private final Long2ObjectLinkedOpenHashMap<BlockState> previous = new Long2ObjectLinkedOpenHashMap<>();
 	private final LongArrayList refused = new LongArrayList();
@@ -35,28 +36,42 @@ public final class FeatureTransaction {
 	private FeatureTransaction() {
 	}
 
+	public static @Nullable SeamLayout currentLayout() {
+		return CURRENT_LAYOUT.get();
+	}
+
 	public static boolean place(SeamLayout layout, BlockPos origin, BooleanSupplier feature, WorldGenLevel level) {
-		if (OPEN.get() != null || !nearSide(layout, origin)) {
-			return feature.getAsBoolean();
-		}
-		FeatureTransaction transaction = new FeatureTransaction();
-		OPEN.set(transaction);
-		boolean placed;
+		SeamLayout previousLayout = CURRENT_LAYOUT.get();
+		CURRENT_LAYOUT.set(layout);
 		try {
-			placed = feature.getAsBoolean();
+			if (OPEN.get() != null || !nearSide(layout, origin)) {
+				return feature.getAsBoolean();
+			}
+			FeatureTransaction transaction = new FeatureTransaction();
+			OPEN.set(transaction);
+			boolean placed;
+			try {
+				placed = feature.getAsBoolean();
+			} finally {
+				OPEN.remove();
+			}
+			if (!transaction.isCut()) {
+				return placed;
+			}
+			var entries = transaction.previous.long2ObjectEntrySet().fastIterator();
+			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+			while (entries.hasNext()) {
+				var entry = entries.next();
+				level.setBlock(pos.set(entry.getLongKey()), entry.getValue(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+			return false;
 		} finally {
-			OPEN.remove();
+			if (previousLayout == null) {
+				CURRENT_LAYOUT.remove();
+			} else {
+				CURRENT_LAYOUT.set(previousLayout);
+			}
 		}
-		if (!transaction.isCut()) {
-			return placed;
-		}
-		var entries = transaction.previous.long2ObjectEntrySet().fastIterator();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		while (entries.hasNext()) {
-			var entry = entries.next();
-			level.setBlock(pos.set(entry.getLongKey()), entry.getValue(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-		}
-		return false;
 	}
 
 	/** Called by the region before a write. Returns the open transaction, so that the region can report the write. */

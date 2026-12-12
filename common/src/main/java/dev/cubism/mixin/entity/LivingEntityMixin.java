@@ -45,46 +45,35 @@ public abstract class LivingEntityMixin extends Entity {
 	}
 
 	// The friction of the ground past the wedge is the friction of the block across the seam (see SeamContact).
-	@WrapOperation(method = "travelInAir", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
+	@WrapOperation(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
 	private BlockState cubism$frictionAcrossSeam(Level level, BlockPos pos, Operation<BlockState> original) {
 		return SeamContact.acting(level, pos, original.call(level, pos));
 	}
 
 	/** A mob sees a target across a seam along the ray that the seam rendering shows, through the blocks of both faces. */
 	@Inject(
-		method = "hasLineOfSight(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;D)Z",
+		method = "hasLineOfSight(Lnet/minecraft/world/entity/Entity;)Z",
 		at = @At("HEAD"),
 		cancellable = true
 	)
-	private void cubism$lineOfSightAcrossSeams(Entity target, ClipContext.Block block, ClipContext.Fluid fluid, double eyeY, CallbackInfoReturnable<Boolean> cir) {
+	private void cubism$lineOfSightAcrossSeams(Entity target, CallbackInfoReturnable<Boolean> cir) {
 		SeamLayout layout = target.level() == this.level() ? SeamLayout.of(this.level()) : null;
 		int[] m = layout == null ? null : SeamInteraction.regionMotion(layout, target.getX(), target.getZ(), this.getX(), this.getZ());
 		if (m == null) {
 			return;
 		}
 		Vec3 from = new Vec3(this.getX(), this.getEyeY(), this.getZ());
-		Vec3 to = SeamInteraction.move(m, new Vec3(target.getX(), eyeY, target.getZ()));
+		Vec3 to = SeamInteraction.move(m, new Vec3(target.getX(), target.getEyeY(), target.getZ()));
 		cir.setReturnValue(
-			to.distanceTo(from) <= 128.0 && SeamInteraction.clip(this.level(), layout, new ClipContext(from, to, block, fluid, this)).getType() == HitResult.Type.MISS
+			to.distanceTo(from) <= 128.0 && SeamInteraction.clip(this.level(), layout, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS
 		);
 	}
 
 	// The knockback points away from where the attacker shows, also when it is stored in another face region.
-	@ModifyExpressionValue(method = "dealDefaultKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;getSourcePosition()Lnet/minecraft/world/phys/Vec3;"))
+	@ModifyExpressionValue(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;getSourcePosition()Lnet/minecraft/world/phys/Vec3;"))
 	private @Nullable Vec3 cubism$sourceInOwnRegion(@Nullable Vec3 source) {
 		SeamLayout layout = source == null ? null : SeamLayout.of(this.level());
 		return layout == null ? source : SeamInteraction.intoRegionOf(layout, source, this.getX(), this.getZ());
-	}
-
-	// The extra knockback follows the look of the attacker, a direction of its own region.
-	@WrapOperation(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V"))
-	private void cubism$extraKnockbackAcrossSeam(
-		LivingEntity target, double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect, Operation<Void> original
-	) {
-		SeamLayout layout = SeamLayout.of(this.level());
-		Vec3 direction = layout == null ? new Vec3(xd, 0.0, zd)
-			: SeamInteraction.turnIntoRegionOf(layout, new Vec3(xd, 0.0, zd), this.getX(), this.getZ(), target.getX(), target.getZ());
-		original.call(target, power, direction.x, direction.z, source, damage, comesFromEffect);
 	}
 
 	/**
@@ -94,8 +83,12 @@ public abstract class LivingEntityMixin extends Entity {
 	 * stair. Past the diagonal, the ground of the next face lies along the pull, not straight down. A fall that stays
 	 * on the face it started from keeps the vanilla pull, also near an edge.
 	 */
-	@Inject(method = "travelInAir", at = @At("TAIL"))
+	@Inject(method = "travel", at = @At("TAIL"))
 	private void cubism$edgeGravity(Vec3 input, CallbackInfo ci) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		if (!this.isControlledByLocalInstance() || this.isInWater() || this.isInLava() || self.isFallFlying()) {
+			return;
+		}
 		SeamLayout layout = SeamLayout.of(this.level());
 		if (layout == null) {
 			return;

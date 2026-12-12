@@ -37,7 +37,7 @@ public abstract class PlayerMixin extends LivingEntity {
 	}
 
 	/** A block across a seam is stored in another face region, but the player reaches it where it shows. */
-	@Inject(method = "isWithinBlockInteractionRange", at = @At("RETURN"), cancellable = true)
+	@Inject(method = "canInteractWithBlock", at = @At("RETURN"), cancellable = true)
 	private void cubism$reachAcrossSeams(BlockPos pos, double buffer, CallbackInfoReturnable<Boolean> cir) {
 		SeamLayout layout = cir.getReturnValueZ() ? null : SeamLayout.of(this.level());
 		BlockPos shown = layout == null ? null : SeamInteraction.inRegionOf(layout, pos, this.getBlockX());
@@ -67,19 +67,19 @@ public abstract class PlayerMixin extends LivingEntity {
 		return shown == box ? null : shown;
 	}
 
-	@WrapOperation(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V"))
+	// Extra knockback and sweep knockback follow the look of the player, a direction of the player region.
+	@WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
 	private void cubism$extraKnockbackAcrossSeam(
-		LivingEntity target, double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect, Operation<Void> original
+		LivingEntity target, double power, double xd, double zd, Operation<Void> original
 	) {
 		SeamLayout layout = SeamLayout.of(this.level());
 		Vec3 direction = layout == null ? new Vec3(xd, 0.0, zd)
 			: SeamInteraction.turnIntoRegionOf(layout, new Vec3(xd, 0.0, zd), this.getX(), this.getZ(), target.getX(), target.getZ());
-		original.call(target, power, direction.x, direction.z, source, damage, comesFromEffect);
+		original.call(target, power, direction.x, direction.z);
 	}
 
 	// A sweep also hits the entities that show next to the target across a seam.
-	// The wildcards reach the code on NeoForge too, which moves it into an overload with one more parameter.
-	@WrapOperation(method = "doSweepAttack*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
+	@WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
 	private <T> List<T> cubism$sweepAcrossSeams(Level level, Class<T> type, AABB box, Operation<List<T>> original) {
 		SeamLayout layout = SeamLayout.of(level);
 		Vec3 center = box.getCenter();
@@ -91,14 +91,5 @@ public abstract class PlayerMixin extends LivingEntity {
 	private List<Entity> cubism$pickUpAcrossSeams(Level level, Entity except, AABB box, Operation<List<Entity>> original) {
 		SeamLayout layout = SeamLayout.of(level);
 		return layout == null ? original.call(level, except, box) : SeamInteraction.acrossSeams(layout, this.getX(), this.getZ(), box, area -> original.call(level, except, area));
-	}
-
-	// The sweep pushes along the look of the player, a direction of the player region.
-	@WrapOperation(method = "doSweepAttack*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V"))
-	private void cubism$sweepKnockbackAcrossSeam(LivingEntity target, double power, double xd, double zd, DamageSource source, float damage, Operation<Void> original) {
-		SeamLayout layout = SeamLayout.of(this.level());
-		Vec3 direction = layout == null ? new Vec3(xd, 0.0, zd)
-			: SeamInteraction.turnIntoRegionOf(layout, new Vec3(xd, 0.0, zd), this.getX(), this.getZ(), target.getX(), target.getZ());
-		original.call(target, power, direction.x, direction.z, source, damage);
 	}
 }

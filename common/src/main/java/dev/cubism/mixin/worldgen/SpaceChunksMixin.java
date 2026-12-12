@@ -52,7 +52,7 @@ public abstract class SpaceChunksMixin {
 	@Inject(method = "createStructures", at = @At("HEAD"), cancellable = true)
 	private void cubism$noStructuresInEmptyChunks(
 		RegistryAccess registryAccess, ChunkGeneratorStructureState state, StructureManager structureManager, ChunkAccess chunk,
-		StructureTemplateManager templates, ResourceKey<Level> level, CallbackInfo ci
+		StructureTemplateManager templates, CallbackInfo ci
 	) {
 		if (this.cubism$empty(chunk.getPos())) {
 			ci.cancel();

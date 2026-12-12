@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** Anchors at a vanilla Y in the crust take that Y on the stretched stone and deepslate of the cube. */
-@Mixin(targets = {"net.minecraft.world.level.levelgen.VerticalAnchor$Absolute", "net.minecraft.world.level.levelgen.VerticalAnchor$RelativeToSeaLevel"})
+@Mixin(targets = "net.minecraft.world.level.levelgen.VerticalAnchor$Absolute")
 public abstract class StretchedAnchorMixin {
 	@ModifyReturnValue(method = "resolveY", at = @At("RETURN"))
 	private int cubism$toLayers(int vanillaY, WorldGenerationContext context) {

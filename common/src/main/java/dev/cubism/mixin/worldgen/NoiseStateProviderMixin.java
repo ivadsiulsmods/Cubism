@@ -1,10 +1,8 @@
 package dev.cubism.mixin.worldgen;
 
-import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.cube.SeamLayout;
+import dev.cubism.worldgen.structure.FeatureTransaction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.feature.stateproviders.DualNoiseProvider;
 import net.minecraft.world.level.levelgen.feature.stateproviders.NoiseProvider;
 import net.minecraft.world.level.levelgen.feature.stateproviders.NoiseThresholdProvider;
@@ -20,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin({NoiseProvider.class, NoiseThresholdProvider.class, DualNoiseProvider.class})
 public abstract class NoiseStateProviderMixin {
 	@ModifyVariable(method = "getState", at = @At("HEAD"), argsOnly = true)
-	private BlockPos cubism$cubePosition(BlockPos pos, @Local(argsOnly = true) LevelAccessor level) {
-		SeamLayout layout = level instanceof WorldGenLevel region ? SeamLayout.of(region.getLevel()) : null;
+	private BlockPos cubism$cubePosition(BlockPos pos) {
+		SeamLayout layout = FeatureTransaction.currentLayout();
 		if (layout == null || !layout.inRegion(pos.getX(), pos.getZ())) {
 			return pos;
 		}

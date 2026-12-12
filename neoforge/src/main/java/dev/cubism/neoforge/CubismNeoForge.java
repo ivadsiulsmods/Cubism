@@ -1,6 +1,7 @@
 package dev.cubism.neoforge;
 
 import dev.cubism.CubismMod;
+import dev.cubism.gravity.GravityLock;
 import dev.cubism.neoforge.client.ClientPayloads;
 import dev.cubism.network.CubeNetworking;
 import dev.cubism.seam.ItemAim;
@@ -14,12 +15,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
@@ -57,6 +61,10 @@ public final class CubismNeoForge {
 		});
 
 		NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> CubismMod.registerCommands(event.getDispatcher()));
+		NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent event) -> {
+			event.getBuilder().addMix(Potions.AWKWARD, Items.SHULKER_SHELL, GravityLock.STEADFAST_POTION);
+			event.getBuilder().addMix(GravityLock.STEADFAST_POTION, Items.REDSTONE, GravityLock.LONG_STEADFAST_POTION);
+		});
 		NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
 			if (event.getLevel() instanceof ServerLevel level) {
 				if (event.getChunk() instanceof LevelChunk chunk) {

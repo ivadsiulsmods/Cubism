@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * A height range that the layers of the cube stretch gets more placements, and a squeezed one fewer, so that ores and
@@ -25,8 +25,8 @@ public abstract class HeightRangePlacementMixin {
 	@Final
 	private HeightProvider height;
 
-	@Inject(method = "modify", at = @At("HEAD"), cancellable = true)
-	private void cubism$keepDensity(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output, CallbackInfo ci) {
+	@Inject(method = "getPositions", at = @At("HEAD"), cancellable = true)
+	private void cubism$keepDensity(PlacementContext context, RandomSource random, BlockPos origin, CallbackInfoReturnable<Stream<BlockPos>> cir) {
 		float stretch = VanillaHeights.stretch(this.height, context);
 		// The vanilla layers stretch nothing, and the random sequence of the chunk then stays as in vanilla.
 		if (stretch == 1.0F) {
@@ -36,9 +36,10 @@ public abstract class HeightRangePlacementMixin {
 		if (random.nextFloat() < stretch - count) {
 			count++;
 		}
+		Stream.Builder<BlockPos> builder = Stream.builder();
 		for (int i = 0; i < count; i++) {
-			output.accept(origin.atY(this.height.sample(random, context)));
+			builder.add(origin.atY(this.height.sample(random, context)));
 		}
-		ci.cancel();
+		cir.setReturnValue(builder.build());
 	}
 }

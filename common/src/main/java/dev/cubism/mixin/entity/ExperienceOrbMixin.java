@@ -22,7 +22,7 @@ public abstract class ExperienceOrbMixin extends Entity {
 	 * position of the player, thousands of blocks away. The pull grows with the square of that distance, and the orb
 	 * moves so far in one tick that its collision check loads chunks for seconds.
 	 */
-	@ModifyVariable(method = "followNearbyPlayer", at = @At(value = "STORE", ordinal = 0))
+	@ModifyVariable(method = "tick", at = @At(value = "STORE", ordinal = 0))
 	private Vec3 cubism$pullAcrossSeam(Vec3 delta) {
 		SeamLayout layout = SeamLayout.of(this.level());
 		if (layout == null) {

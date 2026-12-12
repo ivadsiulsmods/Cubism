@@ -2,6 +2,7 @@ package dev.cubism.mixin.navigation;
 
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.cube.SeamPaths;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.EyeOfEnder;
 import net.minecraft.world.phys.Vec3;
@@ -17,9 +18,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(EyeOfEnder.class)
 public abstract class EyeOfEnderMixin {
 	@ModifyVariable(method = "signalTo", at = @At("HEAD"), argsOnly = true)
-	private Vec3 cubism$unfoldTarget(Vec3 target) {
+	private BlockPos cubism$unfoldTarget(BlockPos target) {
 		Entity self = (Entity) (Object) this;
 		SeamLayout layout = SeamLayout.of(self.level());
-		return layout == null ? target : SeamPaths.aim(layout, self.position(), target);
+		return layout == null ? target : BlockPos.containing(SeamPaths.aim(layout, self.position(), Vec3.atCenterOf(target)));
 	}
 }

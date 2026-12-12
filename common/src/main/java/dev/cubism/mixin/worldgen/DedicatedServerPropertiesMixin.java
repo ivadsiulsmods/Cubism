@@ -9,7 +9,7 @@ import com.mojang.serialization.JsonOps;
 import dev.cubism.CubismMod;
 import dev.cubism.worldgen.CubeSettings;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -40,7 +40,7 @@ public abstract class DedicatedServerPropertiesMixin {
 	private JsonObject generatorSettings;
 
 	@ModifyReturnValue(method = "create", at = @At("RETURN"))
-	private WorldDimensions cubism$cubeSettings(WorldDimensions dimensions, HolderLookup.Provider registries, @Local Holder<WorldPreset> worldPreset) {
+	private WorldDimensions cubism$cubeSettings(WorldDimensions dimensions, RegistryAccess registries, @Local Holder<WorldPreset> worldPreset) {
 		if (!worldPreset.is(CubismMod.CUBE_PRESET) || this.generatorSettings.isEmpty()
 			|| !(dimensions.overworld() instanceof NoiseBasedChunkGenerator noise)) {
 			return dimensions;

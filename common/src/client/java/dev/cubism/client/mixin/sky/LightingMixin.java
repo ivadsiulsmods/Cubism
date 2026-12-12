@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Lighting.class)
 public abstract class LightingMixin {
 	@WrapOperation(method = "setupLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setupLevelDiffuseLighting(Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V"))
-	private void cubism$turnLevelLights(Vector3f light0, Vector3f light1, Operation<Void> original) {
+	private static void cubism$turnLevelLights(Vector3f light0, Vector3f light1, Operation<Void> original) {
 		if (SeamClient.layout != null) {
 			original.call(SeamClient.lightFrame.transform(light0, new Vector3f()), SeamClient.lightFrame.transform(light1, new Vector3f()));
 		} else {

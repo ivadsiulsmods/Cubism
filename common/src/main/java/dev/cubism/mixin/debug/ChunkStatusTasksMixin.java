@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Counts the generation steps for the {@link LoadTrace}. */
 @Mixin(ChunkStatusTasks.class)
 public abstract class ChunkStatusTasksMixin {
-	@Inject(method = "buildTerrain", at = @At("HEAD"))
+	@Inject(method = "generateNoise", at = @At("HEAD"))
 	private static void cubism$countTerrain(CallbackInfoReturnable<?> cir) {
 		LoadTrace.TERRAIN.incrementAndGet();
 	}
