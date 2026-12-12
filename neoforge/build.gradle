@@ -2,12 +2,19 @@ plugins {
 	id 'net.neoforged.moddev' version "${moddev_version}"
 }
 
+// The folders under compat that build. Each holds the support of one mod, and needs that mod on the compile path.
+def supportedCompat = []
+
 // NeoForge has no split between client and common code at build time, so both folders of common go into main.
 sourceSets {
 	main {
 		java.srcDirs '../common/src/main/java', '../common/src/client/java'
 		resources.srcDirs '../common/src/main/resources', '../common/src/client/resources'
-		java.exclude 'dev/cubism/compat/*/**', 'dev/cubism/client/compat/*/**', 'dev/cubism/neoforge/compat/*/**'
+		java.exclude { element ->
+			def segments = element.relativePath.segments
+			int compat = segments.findIndexOf { it == 'compat' }
+			return compat >= 0 && segments.length > compat + 2 && !(segments[compat + 1] in supportedCompat)
+		}
 	}
 }
 

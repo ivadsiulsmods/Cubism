@@ -117,7 +117,7 @@ public final class SeamFaces {
 
 	public static int faceOfCamera(Camera camera) {
 		SeamLayout layout = SeamClient.layout;
-		return layout == null ? 0 : layout.regionOfX((int) Math.floor(camera.position().x));
+		return layout == null ? 0 : layout.regionOfX((int) Math.floor(camera.getPosition().x));
 	}
 
 	public static RenderSectionManager manager(int face) {
@@ -250,13 +250,13 @@ public final class SeamFaces {
 				continue;
 			}
 			int[] m = layout.motion(f, primary);
-			if (m[4] == -1 && !SeamClient.seesOpposite(layout, camera.position(), renderDistance * 16.0) || SeamClient.faceHidden(layout, camera.position(), f)) {
+			if (m[4] == -1 && !SeamClient.seesOpposite(layout, camera.getPosition(), renderDistance * 16.0) || SeamClient.faceHidden(layout, camera.getPosition(), f)) {
 				continue;
 			}
-			Vector3d p = foldedCamera(m, camera.position());
+			Vector3d p = foldedCamera(m, camera.getPosition());
 			double reach = (f == SeamLayout.SPACE ? SeamLayout.SPACE_HALF : layout.spacing / 2.0) + renderDistance * 16.0;
 			// Voxy loads the whole row of faces, so from space it draws the far levels of detail of a face that no chunk reaches.
-			if (!(SeamClient.VOXY && SeamClient.faceFarView(layout, camera.position())) && (Math.abs(p.x - layout.offsetX(f)) > reach || Math.abs(p.z) > reach)) {
+			if (!(SeamClient.VOXY && SeamClient.faceFarView(layout, camera.getPosition())) && (Math.abs(p.x - layout.offsetX(f)) > reach || Math.abs(p.z) > reach)) {
 				continue;
 			}
 			working = f;
@@ -444,7 +444,7 @@ public final class SeamFaces {
 				}
 			}
 		} finally {
-			dispatcher.prepare(camera.position());
+			dispatcher.prepare(camera.getPosition());
 		}
 	}
 

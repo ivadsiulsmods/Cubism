@@ -25,7 +25,7 @@ public final class XaeroWaypoints {
 		if (layout == null) {
 			return null;
 		}
-		Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		int cameraFace = SeamInteraction.regionFace(layout, camera.x, camera.z);
 		int face = SeamInteraction.regionFace(layout, waypoint.getX(), waypoint.getZ());
 		if (cameraFace < 0 || face < 0 || face == cameraFace) {

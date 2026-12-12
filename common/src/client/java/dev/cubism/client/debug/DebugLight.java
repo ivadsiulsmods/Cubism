@@ -19,7 +19,7 @@ public final class DebugLight {
 		if (layout == null || mc.player == null) {
 			return 0;
 		}
-		var camera = mc.gameRenderer.mainCamera();
+		var camera = mc.gameRenderer.getMainCamera();
 		Vec3 body = dev.cubism.client.CubeFlight.timeFocus(mc.player, 1.0F);
 		Vec3 owner = layout.ownerStorage(body);
 		var probe = camera.attributeProbe();
@@ -40,7 +40,7 @@ public final class DebugLight {
 			probe.getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, 1.0F), probe.getValue(EnvironmentAttributes.SKY_LIGHT_LEVEL, 1.0F),
 			probe.getValue(EnvironmentAttributes.FOG_END_DISTANCE, 1.0F), probe.getValue(EnvironmentAttributes.SKY_FOG_END_DISTANCE, 1.0F),
 			probe.getValue(EnvironmentAttributes.CLOUD_HEIGHT, 1.0F));
-		line("level skyDarken=%d camera=%s", mc.level.getSkyDarken(), fmt(camera.position()));
+		line("level skyDarken=%d camera=%s", mc.level.getSkyDarken(), fmt(camera.getPosition()));
 		return 1;
 	}
 

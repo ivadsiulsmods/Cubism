@@ -19,21 +19,12 @@ public final class ClientConfig {
 	/** Whether the look, the walking yaw and the face of the player go to logs/cubism-look.log while the view frame is tilted. */
 	public static final boolean traceLook = Boolean.parseBoolean(PROPERTIES.getProperty("traceLook", "false"));
 
-	/** Whether /cubelight and /cubevoxy are registered. They are only of use when debugging the mod. */
+	/** Whether /cubelight is registered. It is only of use when debugging the mod. */
 	public static final boolean debugCommands = Platform.INSTANCE.isDevelopmentEnvironment()
 		|| Boolean.parseBoolean(PROPERTIES.getProperty("debugCommands", "false"));
 
 	/** Whether each world load writes a timeline to logs/cubism-load-<time>.log, see LoadTrace. */
 	public static final boolean traceLoads = Boolean.parseBoolean(PROPERTIES.getProperty("traceLoads", "false"));
-
-	/**
-	 * Debug, set with {@code /cubevoxy hide}: where Voxy hides its levels of detail. 0 nowhere, 1 behind the sections
-	 * that Sodium draws (Voxy alone), 2 also behind the chunks that Sodium will build.
-	 */
-	public static int voxyHide = 2;
-
-	/** Debug, set with {@code /cubevoxy only}: the one face that Voxy draws, or -1 for all faces. */
-	public static int voxyOnly = -1;
 
 	/** Whether F3 shows the line with the storage position, which is only of use when debugging the mod. */
 	public static final boolean showStorageLine = Boolean.parseBoolean(PROPERTIES.getProperty(SHOW_STORAGE_LINE, "false"));

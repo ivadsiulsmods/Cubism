@@ -25,7 +25,7 @@ public class EntityRenderDispatcherMixin {
 		if (layout == null) {
 			return distance;
 		}
-		Vec3 camera = ((EntityRenderDispatcher) (Object) this).camera.position();
+		Vec3 camera = ((EntityRenderDispatcher) (Object) this).camera.getPosition();
 		return camera.distanceToSqr(SeamInteraction.intoRegionOf(layout, entity.position(), camera.x, camera.z));
 	}
 }

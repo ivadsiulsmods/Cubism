@@ -390,7 +390,7 @@ public final class SeamRenderer {
 		long oldNode = section.getSectionNode();
 		int oldFace = layout.regionOfX(SectionPos.sectionToBlockCoord(SectionPos.x(oldNode)));
 		if (oldFace == layout.regionOfX(SectionPos.sectionToBlockCoord(SectionPos.x(newNode)))
-			&& oldFace == layout.regionOfX(Minecraft.getInstance().gameRenderer.mainCamera().blockPosition().getX())) {
+			&& oldFace == layout.regionOfX(Minecraft.getInstance().gameRenderer.getMainCamera().getBlockPosition().getX())) {
 			return;
 		}
 		SeamSection seam = sections.get(oldNode);

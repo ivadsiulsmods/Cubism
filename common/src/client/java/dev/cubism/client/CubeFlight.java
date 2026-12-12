@@ -1,6 +1,7 @@
 package dev.cubism.client;
 
 import dev.cubism.client.compat.BarrelRoll;
+import dev.cubism.client.mixin.world.MinecartLerpAccessor;
 import dev.cubism.client.render.SeamRenderer;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.debug.LoadTrace;
@@ -481,7 +482,7 @@ public final class CubeFlight {
 		Entity vehicle = player.getVehicle();
 		if (vehicle != null) {
 			LoadTrace.event(line + String.format(Locale.ROOT, " vehicle=%d %.3f %.3f %.3f rot=%.1f %.1f interpolating=%b",
-				vehicle.getId(), vehicle.getX(), vehicle.getY(), vehicle.getZ(), vehicle.getYRot(), vehicle.getXRot(), vehicle.isInterpolating()));
+				vehicle.getId(), vehicle.getX(), vehicle.getY(), vehicle.getZ(), vehicle.getYRot(), vehicle.getXRot(), vehicle instanceof AbstractMinecart cart && ((MinecartLerpAccessor) cart).cubism$lerpSteps() > 0));
 			return;
 		}
 		if (traceTicksLeft > 0) {
@@ -1008,7 +1009,7 @@ public final class CubeFlight {
 		// roll and the light of entities and the held item that turns with it, then eased it out.
 		screenUpO.set(turnLook(m, screenUpO));
 		syncedLook.set(look(player.getYRot(), player.getXRot()));
-		((TurnableAvatarState) player.avatarState()).cubism$turn(m, player.getBbHeight() / 2.0);
+		((TurnableAvatarState) player).cubism$turn(m, player.getBbHeight() / 2.0);
 		if (LoadTrace.active()) {
 			RECENT_TICKS.forEach(LoadTrace::event);
 			RECENT_TICKS.clear();

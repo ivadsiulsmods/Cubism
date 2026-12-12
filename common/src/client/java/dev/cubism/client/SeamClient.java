@@ -12,7 +12,6 @@ public final class SeamClient {
 	/** True when Sodium draws the terrain. Sodium replaces the vanilla section renderer that the seam renderer hooks. */
 	public static final boolean SODIUM = dev.cubism.platform.Platform.INSTANCE.isModLoaded("sodium");
 	public static final boolean IRIS = dev.cubism.platform.Platform.INSTANCE.isModLoaded("iris");
-	public static final boolean VOXY = dev.cubism.platform.Platform.INSTANCE.isModLoaded("voxy");
 	public static final boolean ENTITY_CULLING = dev.cubism.platform.Platform.INSTANCE.isModLoaded("entityculling");
 	/** The seam layout of the level the client plays in, or null when the level has no seams. */
 	public static volatile @Nullable SeamLayout layout;
@@ -39,7 +38,7 @@ public final class SeamClient {
 		if (layout == null) {
 			return null;
 		}
-		Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		int[] m = SeamInteraction.regionMotion(layout, x, z, camera.x, camera.z);
 		return m == null || m[4] == -1 && !seesOpposite(layout, camera, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0) ? null : m;
 	}

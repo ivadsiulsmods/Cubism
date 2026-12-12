@@ -60,7 +60,7 @@ public abstract class SodiumWorldRendererMixin {
 			|| SodiumClientMod.options().debug.terrainSortingEnabled;
 		SortBehavior sort = this.useTranslucencySorting ? SortBehavior.DYNAMIC_DEFER_NEARBY_ZERO_FRAMES : SortBehavior.OFF;
 		this.renderDistance = this.client.options.getEffectiveRenderDistance();
-		int face = SeamFaces.faceOfCamera(this.client.gameRenderer.mainCamera());
+		int face = SeamFaces.faceOfCamera(this.client.gameRenderer.getMainCamera());
 		SeamFaces.start(this.level, this.renderDistance, sort, face);
 		this.renderSectionManager = SeamFaces.manager(face);
 		this.uniformBufferManager = SeamFaces.uniforms(face);

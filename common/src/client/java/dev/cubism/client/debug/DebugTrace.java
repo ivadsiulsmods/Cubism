@@ -67,7 +67,7 @@ public final class DebugTrace {
 			: face < 0 ? "noRegion"
 			: layout.crossingFace(center.x, center.y, center.z, PAST_DIAGONAL) >= 0 ? "pastDiagonal"
 			: null;
-		Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		boolean otherFace = face >= 0 && face != face(camera.x, camera.z);
 		if (why == null && otherFace && entity.tickCount == 0 && entity.level().getGameTime() % 20 == 0) {
 			why = "notTicking";

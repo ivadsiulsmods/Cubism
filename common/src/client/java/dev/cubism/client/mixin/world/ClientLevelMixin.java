@@ -73,12 +73,11 @@ public abstract class ClientLevelMixin {
 		}
 	}
 
-	/** After the interpolation of the tick, see {@link CrossingCarts#coast} and {@link CrossingCarts#crossWhenThere}. */
-	@Inject(method = "tickNonPassenger", require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;commonTick()V", shift = At.Shift.AFTER))
+	/** After the interpolation of the tick, see {@link CrossingCarts#coast}. */
+	@Inject(method = "tickNonPassenger", require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tick()V", shift = At.Shift.AFTER))
 	private void cubism$coastCrossingCart(Entity entity, CallbackInfo ci) {
 		if (entity instanceof AbstractMinecart cart) {
 			CrossingCarts.coast(cart);
-			CrossingCarts.crossWhenThere(cart);
 		}
 	}
 

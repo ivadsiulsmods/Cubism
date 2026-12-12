@@ -1181,7 +1181,7 @@ public final class CubeShaderPatch {
 					return new Matrix4f();
 				}
 				// The face of the camera as this frame sees it. Sodium switches its camera face later in the frame.
-				int[] m = layout.motion(f, SeamFaces.faceOfCamera(Minecraft.getInstance().gameRenderer.mainCamera()));
+				int[] m = layout.motion(f, SeamFaces.faceOfCamera(Minecraft.getInstance().gameRenderer.getMainCamera()));
 				return new Matrix4f(m[0], m[3], m[6], 0, m[1], m[4], m[7], 0, m[2], m[5], m[8], 0, m[9], m[10], m[11], 1);
 			});
 		}

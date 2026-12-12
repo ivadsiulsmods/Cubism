@@ -88,23 +88,23 @@ public abstract class LevelExtractorMixin {
 		}
 		SeamLayout layout = SeamLayout.of(this.level);
 		Entity body = camera.entity();
-		Vec3 focus = body == null ? camera.position() : CubeFlight.timeFocus(body, worldPartialTicks);
+		Vec3 focus = body == null ? camera.getPosition() : CubeFlight.timeFocus(body, worldPartialTicks);
 		CubeSky.setSurfaceUp(layout, focus);
 		if (layout != null) {
 			Vector3f viewUp = new Vector3f(0.0F, 1.0F, 0.0F);
 			if (body != null) {
 				CubeFlight.viewFrame(body, worldPartialTicks).transform(viewUp);
 			}
-			CubeSky.setCubeFrame(layout, camera.position(), viewUp);
+			CubeSky.setCubeFrame(layout, camera.getPosition(), viewUp);
 		} else {
-			CubeSky.setFlatScroll(camera.position());
+			CubeSky.setFlatScroll(camera.getPosition());
 		}
 	}
 
 	@Inject(method = "extractVisibleBlockEntities", at = @At("TAIL"))
 	private void cubism$extractSeamBlockEntities(Camera camera, float deltaPartialTick, LevelRenderState levelRenderState, CallbackInfo ci) {
 		SeamRenderer.extractPastCulling(() -> SeamRenderer.extractBlockEntities(
-			this.levelRenderer.blockEntityRenderDispatcher(), camera.position(), deltaPartialTick, levelRenderState.blockEntityRenderStates
+			this.levelRenderer.blockEntityRenderDispatcher(), camera.getPosition(), deltaPartialTick, levelRenderState.blockEntityRenderStates
 		));
 	}
 
@@ -134,7 +134,7 @@ public abstract class LevelExtractorMixin {
 	@Inject(method = "extractVisibleEntities", at = @At("TAIL"))
 	private void cubism$extractSeamEntities(Camera camera, Frustum frustum, DeltaTracker deltaTracker, LevelRenderState output, CallbackInfo ci) {
 		SeamRenderer.extractEntities(
-			this.level, this.levelRenderer.entityRenderDispatcher(), camera.position(), deltaTracker, output.entityRenderStates
+			this.level, this.levelRenderer.entityRenderDispatcher(), camera.getPosition(), deltaTracker, output.entityRenderStates
 		);
 		output.lastEntityRenderStateCount = output.entityRenderStates.size();
 	}

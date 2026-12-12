@@ -7,6 +7,8 @@ import dev.cubism.client.SeamClient;
 import dev.cubism.client.render.SeamRenderer;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -23,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.lang.invoke.MethodHandles;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Keeps the chunks of neighbor faces that the server sends across seams. They lie outside the square around the
@@ -148,7 +151,10 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 	}
 
 	@Inject(method = "replaceWithPacketData", at = @At("HEAD"), cancellable = true)
-	private void cubism$storeSeamChunk(int chunkX, int chunkZ, ClientboundLevelChunkPacketData data, CallbackInfoReturnable<LevelChunk> cir) {
+	private void cubism$storeSeamChunk(
+		int chunkX, int chunkZ, FriendlyByteBuf buffer, CompoundTag tag, Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities,
+		CallbackInfoReturnable<LevelChunk> cir
+	) {
 		if (!this.cubism$isSeamChunk(chunkX, chunkZ)) {
 			return;
 		}
@@ -159,18 +165,18 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 			chunk = new LevelChunk(this.level, pos);
 			this.seamChunks.put(cubism$key(pos.toLong()), chunk);
 		}
-		chunk.replaceWithPacketData(chunkX, chunkZ, data);
+		chunk.replaceWithPacketData(buffer, tag, blockEntities);
 		this.level.onChunkLoaded(pos);
-		if (SeamClient.SODIUM) {
-			dev.cubism.client.compat.sodium.SodiumLink.blockData(this.level, chunkX, chunkZ);
-		}
 		SeamRenderer.onChunkLoaded(pos);
 		SeamRenderer.markAcrossSeamsDirty(pos);
 		cir.setReturnValue(chunk);
 	}
 
 	@Inject(method = "replaceWithPacketData", at = @At("RETURN"))
-	private void cubism$remeshAcrossSeams(int chunkX, int chunkZ, ClientboundLevelChunkPacketData data, CallbackInfoReturnable<LevelChunk> cir) {
+	private void cubism$remeshAcrossSeams(
+		int chunkX, int chunkZ, FriendlyByteBuf buffer, CompoundTag tag, Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities,
+		CallbackInfoReturnable<LevelChunk> cir
+	) {
 		SeamRenderer.markAcrossSeamsDirty(new ChunkPos(chunkX, chunkZ));
 	}
 

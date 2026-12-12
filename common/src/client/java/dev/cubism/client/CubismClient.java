@@ -45,25 +45,6 @@ public final class CubismClient {
 		})));
 		if (ClientConfig.debugCommands) {
 			dispatcher.register(LiteralArgumentBuilder.<S>literal("cubelight").executes(context -> DebugLight.print()));
-			dispatcher.register(LiteralArgumentBuilder.<S>literal("cubevoxy").then(LiteralArgumentBuilder.<S>literal("hide").then(
-				RequiredArgumentBuilder.<S, Integer>argument("mode", IntegerArgumentType.integer(0, 2)).executes(context -> {
-					ClientConfig.voxyHide = IntegerArgumentType.getInteger(context, "mode");
-					return 1;
-				}))).then(LiteralArgumentBuilder.<S>literal("only").then(
-				RequiredArgumentBuilder.<S, Integer>argument("face", IntegerArgumentType.integer(-1, 6)).executes(context -> {
-					ClientConfig.voxyOnly = IntegerArgumentType.getInteger(context, "face");
-					return 1;
-				}))).then(LiteralArgumentBuilder.<S>literal("voxel").then(RequiredArgumentBuilder.<S, Integer>argument("x", IntegerArgumentType.integer())
-				.then(RequiredArgumentBuilder.<S, Integer>argument("y", IntegerArgumentType.integer()).then(RequiredArgumentBuilder.<S, Integer>argument("z", IntegerArgumentType.integer())
-				.executes(context -> {
-					// Logged too, so that the lines can be read back from the log.
-					for (String line : dev.cubism.client.compat.voxy.VoxyFaces.describe(IntegerArgumentType.getInteger(context, "x"),
-						IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"))) {
-						feedback.accept(context.getSource(), Component.literal(line));
-						org.slf4j.LoggerFactory.getLogger("cubism").info("cubevoxy voxel {}", line);
-					}
-					return 1;
-				}))))));
 		}
 	}
 
@@ -129,7 +110,7 @@ public final class CubismClient {
 	public static void takeRequestedScreenshot(Minecraft client) {
 		File request = new File(client.gameDirectory, "screenshot.request");
 		if (request.delete()) {
-			Screenshot.grab(client, false);
+			Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message -> {});
 		}
 	}
 }

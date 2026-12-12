@@ -38,7 +38,7 @@ public abstract class ParticleEngineMixin {
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void cubism$followCameraRegion(CallbackInfo ci) {
 		SeamLayout layout = SeamClient.layout;
-		Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		int face = layout == null || !layout.inRegion(Mth.floor(camera.x), Mth.floor(camera.z)) ? -1 : layout.faceIndexAt(Mth.floor(camera.x));
 		int old = this.cubism$cameraFace;
 		this.cubism$cameraFace = face;
