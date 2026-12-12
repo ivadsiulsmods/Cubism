@@ -10,10 +10,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +45,7 @@ public abstract class ChunkGeneratorStructureStateMixin {
 		if (layout != null && layout.nether && NetherComplexes.isComplex(structureSet.value())) {
 			return CompletableFuture.completedFuture(
 				NetherComplexes.positions(layout, state.getLevelSeed(), structureSet.value(), this.biomeSource.createResolver(
-					state.randomState().createClimateSampler(SamplerContext.builder().enableCaches().build()))));
+					state.randomState().sampler())));
 		}
 		if (layout == null || !structureSet.is(BuiltinStructureSets.STRONGHOLDS)) {
 			return rings;

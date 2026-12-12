@@ -8,7 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.cubism.CubismMod;
 import dev.cubism.cube.SeamLayout;

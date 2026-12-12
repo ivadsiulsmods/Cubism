@@ -2,7 +2,7 @@ package dev.cubism.cube;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The pull of gravity around a cube. In the air over the faces it points along the inward normal of nested boxes with

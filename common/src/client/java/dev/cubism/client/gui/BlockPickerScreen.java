@@ -11,12 +11,12 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
@@ -27,7 +27,7 @@ import java.util.function.Consumer;
  * leaves a band hollow. The other kinds of air would only do the same.
  */
 final class BlockPickerScreen extends Screen {
-	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
+	private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
 	private static final List<Block> BLOCKS = BuiltInRegistries.BLOCK.stream()
 		.filter(block -> block == Blocks.AIR || !block.defaultBlockState().isAir())
 		.toList();

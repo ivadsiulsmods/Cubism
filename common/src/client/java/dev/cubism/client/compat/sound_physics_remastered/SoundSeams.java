@@ -2,7 +2,7 @@ package dev.cubism.client.compat.sound_physics_remastered;
 
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.BlockPos;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Sound Physics traces its rays in the region of the camera, where the sounds of other faces play. Outside its wedge, a

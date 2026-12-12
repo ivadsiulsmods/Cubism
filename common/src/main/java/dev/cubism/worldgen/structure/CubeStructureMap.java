@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import org.joml.Vector3f;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -280,7 +280,7 @@ public final class CubeStructureMap {
 					// A structure of a cave biome, such as an ancient city, has no surface biome that fits it. Only the cave
 					// biomes count: the ground under most spots has the same plain biome as the surface, which would let
 					// every structure of that biome pass where the surface biome does not fit.
-					return (fits(set, List.of(here)) || fits(set, caveOnly(sampler.caveBiomesBelow(cube3, SeamLayout.FACES[face].getUnitVec3i()))))
+					return (fits(set, List.of(here)) || fits(set, caveOnly(sampler.caveBiomesBelow(cube3, SeamLayout.FACES[face].getNormal()))))
 						&& (verifier == null || verifier.generates(set, chunkX, chunkZ))
 						&& (hit.accept(set, cube3) || wholeCube && ++places[0] >= PIN_PLACES);
 				};

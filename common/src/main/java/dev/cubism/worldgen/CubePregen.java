@@ -9,10 +9,10 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -112,7 +112,7 @@ public final class CubePregen {
 	 * {@code -b}, and the spawn face looks toward the viewer.
 	 */
 	public static Vec3i[] viewAxes(Direction spawnFace) {
-		Vec3i n = spawnFace.getUnitVec3i();
+		Vec3i n = spawnFace.getNormal();
 		Vec3i a = Arrays.stream(Direction.values()).map(Direction::getUnitVec3i)
 			.filter(axis -> axis.getX() * n.getX() + axis.getY() * n.getY() + axis.getZ() * n.getZ() == 0).findFirst().orElseThrow();
 		return new Vec3i[] {a, a.cross(n)};
@@ -127,7 +127,7 @@ public final class CubePregen {
 	private static long[] columns(SeamLayout layout, CubeSettings.Pregen pregen, int spawnFace) {
 		int side = layout.spacing / 16;
 		int[] out = new int[3];
-		Vec3i normal = SeamLayout.FACES[spawnFace].getUnitVec3i();
+		Vec3i normal = SeamLayout.FACES[spawnFace].getNormal();
 		Vec3i[] axes = viewAxes(SeamLayout.FACES[spawnFace]);
 		int r = layout.radius;
 		int minHeight = r - SPAWN_FACE_MARGIN * 16;

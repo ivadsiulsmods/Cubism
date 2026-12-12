@@ -19,7 +19,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -44,19 +44,19 @@ public class CubismMod {
 
 	public static final ResourceKey<WorldPreset> CUBE_PRESET = ResourceKey.create(
 		Registries.WORLD_PRESET,
-		Identifier.fromNamespaceAndPath(MOD_ID, "cube")
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "cube")
 	);
 
 	public static final ResourceKey<DimensionType> CUBE_OVERWORLD_TYPE = ResourceKey.create(
 		Registries.DIMENSION_TYPE,
-		Identifier.fromNamespaceAndPath(MOD_ID, "cube_overworld")
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "cube_overworld")
 	);
 
 	/** The type of a cube overworld whose column reaches down to {@code minY}, see {@link CubePlanetMath#columnMinY}. */
 	public static ResourceKey<DimensionType> cubeOverworldType(int minY) {
 		return minY == CubePlanetMath.COLUMN_MIN_Y
 			? CUBE_OVERWORLD_TYPE
-			: ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "cube_overworld_" + -minY));
+			: ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "cube_overworld_" + -minY));
 	}
 
 	public static boolean isCubeOverworld(Holder<DimensionType> type) {
@@ -66,13 +66,13 @@ public class CubismMod {
 	/** Noise settings that make a vanilla noise generator store the cube as six face regions joined by seams. */
 	public static final ResourceKey<NoiseGeneratorSettings> SEAM_SETTINGS = ResourceKey.create(
 		Registries.NOISE_SETTINGS,
-		Identifier.fromNamespaceAndPath(MOD_ID, "seam")
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam")
 	);
 
 	/** The vanilla Nether on the faces of a small core, see {@code SeamLayout#nether}. */
 	public static final ResourceKey<NoiseGeneratorSettings> NETHER_SEAM_SETTINGS = ResourceKey.create(
 		Registries.NOISE_SETTINGS,
-		Identifier.fromNamespaceAndPath(MOD_ID, "seam_nether")
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam_nether")
 	);
 
 	/** Keeps seam chunks loaded. It expires unless {@link SeamTrackingView#refreshTickets} runs again within its timeout. */
@@ -85,7 +85,7 @@ public class CubismMod {
 	/** Added to every biome. The feature acts only in the overworld and Nether of a cube world. */
 	public static final ResourceKey<PlacedFeature> CORE_CAVERN = ResourceKey.create(
 		Registries.PLACED_FEATURE,
-		Identifier.fromNamespaceAndPath(MOD_ID, "core_cavern")
+		ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern")
 	);
 
 	/**
@@ -100,11 +100,11 @@ public class CubismMod {
 
 	public static void register(ResourceKey<? extends Registry<?>> registry) {
 		if (registry.equals(BuiltInRegistries.TICKET_TYPE.key())) {
-			Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "seam"), SEAM_TICKET);
-			Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "seam_simulation"), SEAM_SIMULATION_TICKET);
-			Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "pregen"), CubePregen.TICKET);
+			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam"), SEAM_TICKET);
+			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam_simulation"), SEAM_SIMULATION_TICKET);
+			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "pregen"), CubePregen.TICKET);
 		} else if (registry.equals(BuiltInRegistries.FEATURE_TYPE.key())) {
-			Registry.register(BuiltInRegistries.FEATURE_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.CODEC);
+			Registry.register(BuiltInRegistries.FEATURE_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.CODEC);
 		} else if (registry.equals(BuiltInRegistries.LOOT_CONDITION_TYPE.key())) {
 			ExtraItemSources.register();
 		} else if (registry.equals(BuiltInRegistries.BLOCK.key())) {

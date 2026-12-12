@@ -8,9 +8,9 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.server.level.progress.ChunkLoadStatusView;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;

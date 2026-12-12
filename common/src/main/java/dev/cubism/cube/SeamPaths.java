@@ -3,7 +3,7 @@ package dev.cubism.cube;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Directions and distances over the surface of the cube. Storage coordinates only make sense inside one face region, so

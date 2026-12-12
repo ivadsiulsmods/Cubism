@@ -1,7 +1,7 @@
 package dev.cubism.worldgen.structure;
 
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The part of the storage that a structure start may write. A start that came over an edge fold writes only the

@@ -5,7 +5,7 @@ import dev.cubism.client.debug.LoadTraceClient;
 import dev.cubism.debug.LoadTrace;
 import net.minecraft.client.multiplayer.LevelLoadTracker;
 import net.minecraft.server.level.progress.LevelLoadListener;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

@@ -27,7 +27,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import org.spongepowered.asm.mixin.Final;

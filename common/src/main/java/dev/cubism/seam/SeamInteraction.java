@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,7 +82,7 @@ public final class SeamInteraction {
 				return null;
 			}
 			int[] back = layout.motion(ownerFace, face);
-			Vec3 normal = rotate(back, Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i()));
+			Vec3 normal = rotate(back, Vec3.atLowerCornerOf(hit.getDirection().getNormal()));
 			return new BlockHitResult(move(back, hit.getLocation()), Direction.getApproximateNearest(normal.x, normal.y, normal.z), pos.immutable(), hit.isInside());
 		}, c -> {
 			Vec3 delta = c.getFrom().subtract(c.getTo());
@@ -117,7 +117,7 @@ public final class SeamInteraction {
 		}
 		int[] m = layout.motionBetween(pos.getX(), owner[0]);
 		Vec3 location = move(m, block.getLocation());
-		Vec3 normal = rotate(m, Vec3.atLowerCornerOf(block.getDirection().getUnitVec3i()));
+		Vec3 normal = rotate(m, Vec3.atLowerCornerOf(block.getDirection().getNormal()));
 		Direction direction = Direction.getApproximateNearest(normal.x, normal.y, normal.z);
 		return new BlockHitResult(location, direction, new BlockPos(owner[0], owner[1], owner[2]), block.isInside());
 	}
@@ -225,7 +225,7 @@ public final class SeamInteraction {
 	}
 
 	public static Direction rotate(int[] m, Direction direction) {
-		Vec3 v = rotate(m, Vec3.atLowerCornerOf(direction.getUnitVec3i()));
+		Vec3 v = rotate(m, Vec3.atLowerCornerOf(direction.getNormal()));
 		return Direction.getApproximateNearest(v.x, v.y, v.z);
 	}
 

@@ -8,14 +8,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -77,7 +77,7 @@ public final class GravityLock {
 			BuiltInRegistries.ITEM, id("heavy_upgrade_smithing_template"),
 			new SmithingTemplateItem(
 				templateText("applies_to"), templateText("ingredients"), templateText("base_slot_description"), templateText("additions_slot_description"),
-				List.of(Identifier.withDefaultNamespace("container/slot/boots")), List.of(Identifier.withDefaultNamespace("container/slot/ingot")),
+				List.of(ResourceLocation.withDefaultNamespace("container/slot/boots")), List.of(ResourceLocation.withDefaultNamespace("container/slot/ingot")),
 				new Item.Properties().rarity(Rarity.UNCOMMON).setId(ResourceKey.create(Registries.ITEM, id("heavy_upgrade_smithing_template")))
 			)
 		);
@@ -88,8 +88,8 @@ public final class GravityLock {
 		return part.endsWith("slot_description") ? text : text.withStyle(ChatFormatting.BLUE);
 	}
 
-	private static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, path);
+	private static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, path);
 	}
 
 	/** True while the down of the entity stays with its face region. Elytra flight ignores the lock. */

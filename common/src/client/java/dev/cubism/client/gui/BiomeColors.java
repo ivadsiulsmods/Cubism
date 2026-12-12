@@ -3,7 +3,7 @@ package dev.cubism.client.gui;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.biome.Biome;
 
@@ -56,7 +56,7 @@ final class BiomeColors {
 
 	static Component name(Holder<Biome> biome) {
 		return biome.unwrapKey().map(key -> {
-			Identifier id = key.identifier();
+			ResourceLocation id = key.identifier();
 			String translationKey = id.toLanguageKey("biome");
 			return Language.getInstance().has(translationKey) ? Component.translatable(translationKey) : Component.literal(id.toString());
 		}).orElse(Component.literal(biome.getRegisteredName()));

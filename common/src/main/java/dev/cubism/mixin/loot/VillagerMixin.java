@@ -3,7 +3,7 @@ package dev.cubism.mixin.loot;
 import dev.cubism.CubismMod;
 import dev.cubism.loot.ExtraItemSources;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.trading.TradeSet;
@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Villager.class)
 public abstract class VillagerMixin {
 	private static final ResourceKey<TradeSet> HEAVY_UPGRADE_TRADE = ResourceKey.create(
-		Registries.TRADE_SET, Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, "armorer/heavy_upgrade_smithing_template")
+		Registries.TRADE_SET, ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "armorer/heavy_upgrade_smithing_template")
 	);
 
 	@Inject(method = "updateTrades", at = @At("TAIL"))

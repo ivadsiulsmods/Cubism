@@ -37,7 +37,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -60,7 +60,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -117,10 +117,10 @@ public class CustomizeCubismScreen extends Screen {
 	/** How long a new map waits for its structures. A slower scan, as with the structures of many mods, shows the map first. */
 	private static final long MAP_WAIT_MILLIS = 1000;
 	private static final float SIDE_SHARE = 0.32F;
-	private static final Identifier COMPASS_ICON = Identifier.withDefaultNamespace("textures/item/compass_16.png");
-	private static final Identifier PICKAXE_ICON = Identifier.withDefaultNamespace("textures/item/iron_pickaxe.png");
-	private static final Identifier FLAT_PICKAXE_ICON = Identifier.withDefaultNamespace("textures/item/golden_pickaxe.png");
-	private static final Identifier LIST_BACKGROUND = Identifier.withDefaultNamespace("textures/gui/menu_list_background.png");
+	private static final ResourceLocation COMPASS_ICON = ResourceLocation.withDefaultNamespace("textures/item/compass_16.png");
+	private static final ResourceLocation PICKAXE_ICON = ResourceLocation.withDefaultNamespace("textures/item/iron_pickaxe.png");
+	private static final ResourceLocation FLAT_PICKAXE_ICON = ResourceLocation.withDefaultNamespace("textures/item/golden_pickaxe.png");
+	private static final ResourceLocation LIST_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/menu_list_background.png");
 
 	static final List<Preset> PRESETS = List.of(
 		Preset.of("none", Items.BARRIER, List.of(), List.of()),
@@ -163,7 +163,7 @@ public class CustomizeCubismScreen extends Screen {
 
 	private final CreateWorldScreen parent;
 	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 64);
-	private final HolderGetter<NormalNoise> noises;
+	private final HolderGetter<NormalNoise.NoiseParameters> noises;
 	private final HolderLookup<StructureSet> structureSets;
 	private final NoiseGeneratorSettings noiseSettings;
 	private final Holder<NoiseGeneratorSettings> noiseSettingsHolder;
@@ -481,9 +481,9 @@ public class CustomizeCubismScreen extends Screen {
 
 	/** The filters and the climate on the screen, as a preset without a name. */
 	private Preset currentPreset() {
-		Set<Identifier> biomes = new HashSet<>();
+		Set<ResourceLocation> biomes = new HashSet<>();
 		this.requiredBiomes.forEach(biome -> biome.unwrapKey().ifPresent(key -> biomes.add(key.identifier())));
-		Set<Identifier> structures = new HashSet<>();
+		Set<ResourceLocation> structures = new HashSet<>();
 		this.requiredStructures.forEach(key -> structures.add(key.identifier()));
 		return new Preset(
 			Component.empty(), Preset.SAVED_ICON, biomes, structures, this.settings.temperature(), this.settings.humidity(), this.settings.land(), this.settings.climate(), this.settings.faceBiomes()
@@ -1246,7 +1246,7 @@ public class CustomizeCubismScreen extends Screen {
 	 * preset that the player saves has the name that the player gave it.
 	 */
 	record Preset(
-		Component name, Item icon, Set<Identifier> biomes, Set<Identifier> structures, int temperature, int humidity, int land,
+		Component name, Item icon, Set<ResourceLocation> biomes, Set<ResourceLocation> structures, int temperature, int humidity, int land,
 		CubeSettings.ClimateMode climate, Map<Direction, List<ResourceKey<Biome>>> faceBiomes
 	) {
 		static final Item SAVED_ICON = Items.FILLED_MAP;
@@ -1254,8 +1254,8 @@ public class CustomizeCubismScreen extends Screen {
 		/** A saved preset, and the share code of the Presets screen. */
 		static final Codec<Preset> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.STRING.optionalFieldOf("name", "").forGetter(preset -> preset.name.getString()),
-			Identifier.CODEC.listOf().optionalFieldOf("biomes", List.of()).forGetter(preset -> List.copyOf(preset.biomes)),
-			Identifier.CODEC.listOf().optionalFieldOf("structures", List.of()).forGetter(preset -> List.copyOf(preset.structures)),
+			ResourceLocation.CODEC.listOf().optionalFieldOf("biomes", List.of()).forGetter(preset -> List.copyOf(preset.biomes)),
+			ResourceLocation.CODEC.listOf().optionalFieldOf("structures", List.of()).forGetter(preset -> List.copyOf(preset.structures)),
 			CubeSettings.CLIMATE_SHIFT_CODEC.optionalFieldOf("temperature", 0).forGetter(Preset::temperature),
 			CubeSettings.CLIMATE_SHIFT_CODEC.optionalFieldOf("humidity", 0).forGetter(Preset::humidity),
 			CubeSettings.CLIMATE_SHIFT_CODEC.optionalFieldOf("land", 0).forGetter(Preset::land),
@@ -1287,7 +1287,7 @@ public class CustomizeCubismScreen extends Screen {
 		static Preset faces(String key, Item icon, CubeSettings.ClimateMode climate, Map<Direction, List<String>> faces) {
 			Map<Direction, List<ResourceKey<Biome>>> faceBiomes = new EnumMap<>(Direction.class);
 			faces.forEach((face, paths) -> faceBiomes.put(face, paths.stream()
-				.map(path -> ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(path))).toList()));
+				.map(path -> ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(path))).toList()));
 			return builtIn(key, icon, List.of(), List.of(), 0, 0, 0, climate, faceBiomes);
 		}
 
@@ -1301,8 +1301,8 @@ public class CustomizeCubismScreen extends Screen {
 			);
 		}
 
-		private static Set<Identifier> ids(List<String> paths) {
-			return Set.copyOf(paths.stream().map(Identifier::withDefaultNamespace).toList());
+		private static Set<ResourceLocation> ids(List<String> paths) {
+			return Set.copyOf(paths.stream().map(ResourceLocation::withDefaultNamespace).toList());
 		}
 
 		Preset named(String name) {

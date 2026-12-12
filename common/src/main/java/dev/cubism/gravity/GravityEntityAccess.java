@@ -1,7 +1,7 @@
 package dev.cubism.gravity;
 
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public interface GravityEntityAccess {
 	/**

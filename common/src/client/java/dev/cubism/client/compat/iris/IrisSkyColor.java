@@ -6,7 +6,7 @@ import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.ExtendedShader;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.targets.WorldRenderTargets;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** See {@link IrisLink#skyColor}. A class of its own, as the targets of Iris that it reads are new in 1.12. */
 final class IrisSkyColor {

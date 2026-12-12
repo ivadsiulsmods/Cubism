@@ -3,7 +3,7 @@ package dev.cubism.client.mixin.world;
 import dev.cubism.client.SeamChunkStorageAccess;
 import dev.cubism.client.SeamClient;
 import net.minecraft.world.level.chunk.LevelChunk;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

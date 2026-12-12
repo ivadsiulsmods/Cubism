@@ -5,7 +5,7 @@ import dev.cubism.network.CubeNetworking;
 import dev.cubism.seam.ItemAim;
 import dev.cubism.time.CubeTime;
 import dev.cubism.worldgen.PlanetMap;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ConfigurationTask;
@@ -100,7 +100,7 @@ public final class CubismNeoForge {
 
 	/** Sends the protocol version while the client configures, or turns away a client without Cubism. */
 	private record ProtocolTask(ServerConfigurationPacketListener listener) implements ICustomConfigurationTask {
-		private static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type(Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, "protocol"));
+		private static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type(ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "protocol"));
 
 		@Override
 		public void run(Consumer<CustomPacketPayload> sender) {

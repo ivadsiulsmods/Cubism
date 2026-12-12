@@ -10,9 +10,8 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -65,21 +64,16 @@ public final class CubeBiomeMap {
 		private final @Nullable CubeClimate rules;
 
 		public Sampler(
-			HolderGetter<NormalNoise> noises, NoiseGeneratorSettings settings, MultiNoiseBiomeSource biomes, CubeSettings cube, long seed
+			HolderGetter<NormalNoise.NoiseParameters> noises, NoiseGeneratorSettings settings, MultiNoiseBiomeSource biomes, CubeSettings cube, long seed
 		) {
 			this.biomes = biomes;
 			this.seed = seed;
 			this.layout = SeamLayout.of(cube);
 			this.rules = CubeClimate.of(cube, ((CubeClimate.Source) biomes).cubism$parameters(), this.layout);
-			RandomState state = RandomState.create(
-				noises, seed, settings.useLegacyRandomSource(), settings.defaultBlock(), settings.seaLevel(),
-				CubeDensityFunctions.rewriteRouter(
-					CubeDensityFunctions.withClimateShift(settings.noiseRouter(), cube.temperature(), cube.humidity()),
-					this.layout.centerY, this.layout.radius, CubePlanetMath.TOP_SURFACE_Y, this.layout.innerBedrockRadius, this.layout.deepslateDepth, this.layout.edgeRounding(), this.layout.land()
-				)
-			);
+			RandomState state = RandomState.create(settings, noises, seed);
+			((SeamRandomState) (Object) state).cubism$enableCubeCoordinates(this.layout, cube.temperature(), cube.humidity());
 			this.randomState = state;
-			this.climate = state.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
+			this.climate = state.sampler();
 		}
 
 		public RandomState randomState() {
@@ -111,7 +105,7 @@ public final class CubeBiomeMap {
 				if (stop.getAsBoolean()) {
 					return null;
 				}
-				Vec3i n = SeamLayout.FACES[face].getUnitVec3i();
+				Vec3i n = SeamLayout.FACES[face].getNormal();
 				Vec3i[] axes = axes(face);
 				Set<Holder<Biome>> onFace = new HashSet<>();
 				presentOnFace.add(onFace);

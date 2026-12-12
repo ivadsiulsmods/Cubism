@@ -5,7 +5,7 @@ import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The eye of the rays of buckets, boats and lily pads. The crosshair starts at the eye of the camera, which the client

@@ -24,7 +24,7 @@ import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -38,7 +38,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
@@ -57,8 +57,8 @@ public final class CubeSky {
 	private static final int TABLE_SIZE = 96;
 
 	private static final RenderPipeline.Snippet SNIPPET = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-		.withVertexShader(Identifier.fromNamespaceAndPath("cubism", "core/air"))
-		.withFragmentShader(Identifier.fromNamespaceAndPath("cubism", "core/air"))
+		.withVertexShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air"))
+		.withFragmentShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air"))
 		.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 		.withVertexBinding(0, DefaultVertexFormat.POSITION)
 		.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
@@ -67,7 +67,7 @@ public final class CubeSky {
 	/** Black space under the stars. */
 	private static final RenderPipeline SPACE = RenderPipelines.register(
 		RenderPipeline.builder(SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/space"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/space"))
 			.withShaderDefine("SPACE")
 			.withColorTargetState(ColorTargetState.DEFAULT)
 			.build()
@@ -75,23 +75,23 @@ public final class CubeSky {
 	/** The air over the stars. Its alpha is how much of the starlight the air hides. */
 	private static final RenderPipeline AIR = RenderPipelines.register(
 		RenderPipeline.builder(SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/air"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air"))
 			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
 			.build()
 	);
 	
 	private static final RenderPipeline AIR_OFFSCREEN = RenderPipelines.register(
 		RenderPipeline.builder(SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/air_offscreen"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air_offscreen"))
 			.withShaderDefine("OFFSCREEN")
 			.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL))
 			.build()
 	);
 	private static final RenderPipeline AIR_BLIT = RenderPipelines.register(
 		RenderPipeline.builder()
-			.withLocation(Identifier.fromNamespaceAndPath("cubism", "pipeline/air_blit"))
-			.withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("cubism", "core/air_blit"))
+			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air_blit"))
+			.withVertexShader(ResourceLocation.withDefaultNamespace("core/screenquad"))
+			.withFragmentShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air_blit"))
 			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 			.withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
 			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)

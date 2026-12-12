@@ -1,7 +1,7 @@
 package dev.cubism.client;
 
 import net.minecraft.world.level.chunk.LevelChunk;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** Moves chunks in and out of the vanilla client chunk storage without unloading them. */
 public interface SeamChunkStorageAccess {

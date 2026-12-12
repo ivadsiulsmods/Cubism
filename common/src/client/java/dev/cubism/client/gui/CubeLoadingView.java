@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
@@ -284,7 +284,7 @@ public final class CubeLoadingView {
 	 */
 	private static int[][] mapCells(CubePregen.Progress progress, int d) {
 		SeamLayout layout = progress.layout;
-		Vec3i n = progress.settings.spawnFace().getUnitVec3i();
+		Vec3i n = progress.settings.spawnFace().getNormal();
 		Vec3i[] axes = CubePregen.viewAxes(progress.settings.spawnFace());
 		Vec3i a = axes[0];
 		Vec3i b = axes[1];

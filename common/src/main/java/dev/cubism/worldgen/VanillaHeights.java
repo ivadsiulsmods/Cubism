@@ -6,7 +6,7 @@ import dev.cubism.mixin.worldgen.UniformHeightAccessor;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Heights for the overworld cube. Vanilla data places ores, carvers and structures with anchors for a column from -64 to

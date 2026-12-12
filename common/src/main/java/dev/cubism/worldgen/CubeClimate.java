@@ -5,12 +5,12 @@ import dev.cubism.cube.CubePlanetMath;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -217,7 +217,7 @@ public final class CubeClimate {
 
 		static @Nullable Water of(Holder<Biome> biome) {
 			String path = biome.unwrapKey().map(key -> key.identifier().getPath()).orElse("");
-			boolean vanilla = biome.unwrapKey().filter(key -> key.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE)).isPresent();
+			boolean vanilla = biome.unwrapKey().filter(key -> key.identifier().getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)).isPresent();
 			if (biome.is(BiomeTags.IS_DEEP_OCEAN) || vanilla && path.startsWith("deep_") && path.endsWith("ocean")) {
 				return DEEP_OCEAN;
 			}

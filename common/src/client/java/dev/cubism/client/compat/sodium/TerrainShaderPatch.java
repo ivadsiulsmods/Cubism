@@ -1,7 +1,7 @@
 package dev.cubism.client.compat.sodium;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
 /**
@@ -19,7 +19,7 @@ public final class TerrainShaderPatch {
 
 	private TerrainShaderPatch() {}
 
-	public static String patch(Identifier location, String source) {
+	public static String patch(ResourceLocation location, String source) {
 		if (source == null || !location.getNamespace().equals("sodium") || !location.getPath().equals("shaders/blocks/block_layer_opaque.vsh")) {
 			return source;
 		}

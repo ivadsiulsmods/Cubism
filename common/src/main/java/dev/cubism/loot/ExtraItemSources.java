@@ -7,7 +7,7 @@ import dev.cubism.worldgen.CubeSettings;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -30,7 +30,7 @@ public final class ExtraItemSources {
 		if (!enabled(level)) {
 			return;
 		}
-		ResourceKey<TradeSet> key = ResourceKey.create(Registries.TRADE_SET, Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, path));
+		ResourceKey<TradeSet> key = ResourceKey.create(Registries.TRADE_SET, ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, path));
 		if (level.registryAccess().lookupOrThrow(Registries.TRADE_SET).get(key).isPresent()) {
 			merchant.cubism$addOffersFromTradeSet(level, offers, key);
 		}
@@ -52,7 +52,7 @@ public final class ExtraItemSources {
 	}
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, "extra_item_sources"), Condition.CODEC);
+		Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "extra_item_sources"), Condition.CODEC);
 	}
 
 	private ExtraItemSources() {

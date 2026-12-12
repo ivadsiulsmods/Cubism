@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -32,14 +32,14 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.level.biome.Biome;
 import org.joml.Matrix3f;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,7 +93,7 @@ final class CubePreviewWidget extends AbstractWidget {
 	static {
 		for (int i = 0; i < LABEL_FACES.length; i++) {
 			DIRECTION_LABELS[i] = Component.translatable("cubism.customize.preview." + LABEL_FACES[i].getSerializedName());
-			DIRECTION_AXES[i] = vector(LABEL_FACES[i].getUnitVec3i());
+			DIRECTION_AXES[i] = vector(LABEL_FACES[i].getNormal());
 		}
 	}
 	/** Where the selected face turns to: toward the viewer, and a little up so that its top edge shows. */
@@ -158,10 +158,10 @@ final class CubePreviewWidget extends AbstractWidget {
 	/** How long the octant takes to mine, after the cube has turned to the corner. */
 	private static final float MINE_MS = 700.0F;
 	private static final int CRACK_STAGES = 10;
-	private static final Identifier[] CRACKS = new Identifier[CRACK_STAGES];
+	private static final ResourceLocation[] CRACKS = new ResourceLocation[CRACK_STAGES];
 	static {
 		for (int i = 0; i < CRACK_STAGES; i++) {
-			CRACKS[i] = Identifier.withDefaultNamespace("textures/block/destroy_stage_" + i + ".png");
+			CRACKS[i] = ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_" + i + ".png");
 		}
 	}
 	/** A ring moves in steps of up to this many blocks. Shift moves it by single blocks. */
@@ -355,7 +355,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		Holder<Biome> hovered = null;
 		for (int face = 0; face < SeamLayout.FACES.length; face++) {
 			Holder<Biome>[] cells = map.surface[face];
-			Vector3f normal = view.transform(vector(SeamLayout.FACES[face].getUnitVec3i()));
+			Vector3f normal = view.transform(vector(SeamLayout.FACES[face].getNormal()));
 			// The face plane lies at a distance of 1 from the center.
 			if (cells[0] == null || normal.z * EYE_DISTANCE <= 1.0F) {
 				continue;
@@ -438,7 +438,7 @@ final class CubePreviewWidget extends AbstractWidget {
 
 	/** Whether the middle of a cell of a face lies in the octant that the layer view cuts out. */
 	private static boolean inCut(int face, int side, int s, int t) {
-		Vec3i n = SeamLayout.FACES[face].getUnitVec3i();
+		Vec3i n = SeamLayout.FACES[face].getNormal();
 		Vec3i[] axes = CubeBiomeMap.axes(face);
 		float u = -1.0F + (s + 0.5F) * 2.0F / side;
 		float v = -1.0F + (t + 0.5F) * 2.0F / side;
@@ -972,7 +972,7 @@ final class CubePreviewWidget extends AbstractWidget {
 			// The selected face turns to the viewer by the shortest way, and the cube holds still there.
 			this.spin.zero();
 			this.lastActive = now;
-			Vector3f facing = this.orientation.transform(vector(this.selectedFace.getUnitVec3i()));
+			Vector3f facing = this.orientation.transform(vector(this.selectedFace.getNormal()));
 			Quaternionf step = new Quaternionf().slerp(new Quaternionf().rotationTo(facing, FOCUS), 1.0F - (float) Math.exp(-dt / FOCUS_MS));
 			this.orientation.set(step.mul(new Quaternionf(this.orientation)));
 			return;
@@ -1026,7 +1026,7 @@ final class CubePreviewWidget extends AbstractWidget {
 		Vec3i[] axes = CubeBiomeMap.axes(face);
 		Vector3f a = view.transform(vector(axes[0]));
 		Vector3f b = view.transform(vector(axes[1]));
-		Vector3f origin = view.transform(vector(SeamLayout.FACES[face].getUnitVec3i())).sub(a).sub(b);
+		Vector3f origin = view.transform(vector(SeamLayout.FACES[face].getNormal())).sub(a).sub(b);
 		float step = 2.0F / side;
 		float scale = this.scale();
 		float cx = this.getX() + this.width / 2.0F;

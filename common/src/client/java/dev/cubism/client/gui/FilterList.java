@@ -11,8 +11,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,8 +35,8 @@ import java.util.function.ToIntFunction;
  * <p>A fixed item, see {@link #addFixed}, is in every world: it stays checked and present, and only its mark clicks.
  */
 final class FilterList<T> extends ObjectSelectionList<FilterList<T>.Row> {
-	private static final Identifier CHECKBOX = Identifier.withDefaultNamespace("widget/checkbox");
-	private static final Identifier CHECKBOX_SELECTED = Identifier.withDefaultNamespace("widget/checkbox_selected");
+	private static final ResourceLocation CHECKBOX = ResourceLocation.withDefaultNamespace("widget/checkbox");
+	private static final ResourceLocation CHECKBOX_SELECTED = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
 	private static final int PRESENT_COLOR = 0xFFFFFFFF;
 	private static final int ABSENT_COLOR = 0xFF707070;
 	private static final int HAS_MARK_COLOR = 0xFF55AA55;

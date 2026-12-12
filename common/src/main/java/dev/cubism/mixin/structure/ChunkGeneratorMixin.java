@@ -39,7 +39,7 @@ public abstract class ChunkGeneratorMixin {
 			SeamLayout overworld = SeamLayout.ofServerLevel(Level.OVERWORLD);
 			SeamLayout layout = SeamLayout.nether(overworld != null ? overworld : new SeamLayout(CubeSettings.DEFAULT.diameterChunks()));
 			((CubeSettings.Holder) (Object) generator).cubism$setLayout(layout);
-			((SeamRandomState) (Object) randomState).cubism$enableSeams(layout);
+			((SeamRandomState) (Object) randomState).cubism$enableSeams(layout, 0, 0, false);
 		} else if ((Object) this instanceof NoiseBasedChunkGenerator generator && generator.generatorSettings().is(CubismMod.SEAM_SETTINGS)) {
 			CubeSettings settings = CubeSettings.of(generator);
 			SeamLayout layout = SeamLayout.of(settings);

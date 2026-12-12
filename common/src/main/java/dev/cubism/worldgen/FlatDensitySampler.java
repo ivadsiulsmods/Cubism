@@ -1,20 +1,30 @@
 package dev.cubism.worldgen;
 
 import dev.cubism.cube.SeamLayout;
-import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
-import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
-import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** The terrain density of a flat cube: the depth under the cube surface, so the ground is solid up to the surface. */
-public record FlatDensitySampler(SeamLayout layout) implements DensitySampler {
+public record FlatDensitySampler(SeamLayout layout) implements DensityFunction.SimpleFunction {
 	@Override
-	public float sampleValue(SamplerContext context, int x, int y, int z) {
-		return this.layout.inRegion(x, z) ? (float) this.layout.depthAt(x, y, z) : -1.0F;
+	public double compute(FunctionContext context) {
+		int x = context.blockX();
+		int z = context.blockZ();
+		return this.layout.inRegion(x, z) ? this.layout.depthAt(x, context.blockY(), z) : -1.0;
 	}
 
 	@Override
-	public void sampleVolume(SamplerContext context, DensityBuffer buffer, DensityVolume volume) {
-		DensitySampler.sampleVolumeNaive(context, buffer, volume, this);
+	public double minValue() {
+		return -Double.MAX_VALUE;
+	}
+
+	@Override
+	public double maxValue() {
+		return Double.MAX_VALUE;
+	}
+
+	@Override
+	public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+		return CubeDensityFunctions.unsaved(this);
 	}
 }

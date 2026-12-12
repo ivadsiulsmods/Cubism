@@ -5,7 +5,7 @@ import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where the minimap and the world map of Xaero put the local player while it is in the space region. Space is stored

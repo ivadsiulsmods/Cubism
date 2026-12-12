@@ -6,14 +6,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The block an entity stands on past the wedge of its region. The region holds cleared air there, and collision
@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * agree, and a block that cannot turn still has its sound.
  */
 public final class SeamContact {
-	public static final TagKey<Block> ANY_FACE = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, "acts_on_any_face"));
+	public static final TagKey<Block> ANY_FACE = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "acts_on_any_face"));
 
 	private SeamContact() {}
 

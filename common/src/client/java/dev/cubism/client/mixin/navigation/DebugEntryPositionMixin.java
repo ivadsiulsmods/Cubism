@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(DebugEntryPosition.class)
 public abstract class DebugEntryPositionMixin {
-	@ModifyArg(method = "display", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addToGroup(Lnet/minecraft/resources/Identifier;Ljava/util/Collection;)V"), index = 1)
+	@ModifyArg(method = "display", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addToGroup(Lnet/minecraft/resources/ResourceLocation;Ljava/util/Collection;)V"), index = 1)
 	private Collection<String> cubism$cubeCoordinates(Collection<String> lines) {
 		SeamLayout layout = SeamClient.layout;
 		Entity camera = Minecraft.getInstance().getCameraEntity();
@@ -90,7 +90,7 @@ public abstract class DebugEntryPositionMixin {
 		// In single player the level here is the one of the server, which holds other chunks than the client.
 		if (ClientConfig.showStorageLine && Minecraft.getInstance().level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel) {
 			// Both lines walk every chunk near the camera: each frame, that was 13% of the render thread (#19).
-			long now = net.minecraft.util.Util.getMillis();
+			long now = net.minecraft.Util.getMillis();
 			if (now - cubism$holesTime >= 500 || cubism$holesLines == null) {
 				cubism$holesTime = now;
 				cubism$holesLines = new String[] {cubism$holes(layout, clientLevel, camera), cubism$seamHoles(layout, clientLevel, camera)};

@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.sonicether.soundphysics.SoundPhysics;
 import dev.cubism.client.SeamClient;
 import dev.cubism.seam.SeamInteraction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,9 +17,9 @@ import org.spongepowered.asm.mixin.Mixin;
  */
 @Mixin(value = SoundPhysics.class, remap = false)
 public abstract class SoundPhysicsMixin {
-	@WrapMethod(method = "processSound(IDDDLnet/minecraft/sounds/SoundSource;Lnet/minecraft/resources/Identifier;F)Lnet/minecraft/world/phys/Vec3;")
+	@WrapMethod(method = "processSound(IDDDLnet/minecraft/sounds/SoundSource;Lnet/minecraft/resources/ResourceLocation;F)Lnet/minecraft/world/phys/Vec3;")
 	private static Vec3 cubism$traceWhereHeard(
-		int source, double x, double y, double z, SoundSource category, Identifier sound, float directGainScale, Operation<Vec3> original
+		int source, double x, double y, double z, SoundSource category, ResourceLocation sound, float directGainScale, Operation<Vec3> original
 	) {
 		int[] m = SeamClient.motionToCamera(x, z);
 		if (m != null) {

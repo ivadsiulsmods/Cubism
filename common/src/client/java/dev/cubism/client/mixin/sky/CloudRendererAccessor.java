@@ -1,7 +1,7 @@
 package dev.cubism.client.mixin.sky;
 
 import net.minecraft.client.renderer.CloudRenderer;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;

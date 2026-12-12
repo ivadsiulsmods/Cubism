@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -41,7 +41,7 @@ public final class LegLanding extends SavedData {
 
 	private static final Codec<LegLanding> CODEC = Write.CODEC.listOf().listOf().xmap(LegLanding::new, data -> data.legs);
 	private static final SavedDataType<LegLanding> TYPE = new SavedDataType<>(
-		Identifier.fromNamespaceAndPath(CubismMod.MOD_ID, "leg_landing"), LegLanding::new, CODEC, null
+		ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "leg_landing"), LegLanding::new, CODEC, null
 	);
 
 	/** How far past the edge of the ground of the next face a leg goes before it turns down. */

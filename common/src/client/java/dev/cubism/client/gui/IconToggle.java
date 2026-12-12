@@ -7,18 +7,18 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Consumer;
 
 /** An icon over the cube preview that switches one of its views on and off. A switched off icon is gray. */
 final class IconToggle extends AbstractWidget {
 	private static final int SIZE = 20;
-	private Identifier icon;
+	private ResourceLocation icon;
 	private final Consumer<Boolean> onChange;
 	private boolean on;
 
-	IconToggle(Identifier icon, String key, boolean on, Consumer<Boolean> onChange) {
+	IconToggle(ResourceLocation icon, String key, boolean on, Consumer<Boolean> onChange) {
 		super(0, 0, SIZE, SIZE, Component.translatable(key));
 		this.icon = icon;
 		this.on = on;
@@ -26,7 +26,7 @@ final class IconToggle extends AbstractWidget {
 		this.setTooltip(Tooltip.create(Component.translatable(key)));
 	}
 
-	void setIcon(Identifier icon) {
+	void setIcon(ResourceLocation icon) {
 		this.icon = icon;
 	}
 
