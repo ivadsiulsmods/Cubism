@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Comparator;
 import java.util.List;
 
 
@@ -60,7 +62,7 @@ public class CubismMod {
 	}
 
 	public static boolean isCubeOverworld(Holder<DimensionType> type) {
-		return type.unwrapKey().filter(key -> key.identifier().getNamespace().equals(MOD_ID) && key.identifier().getPath().startsWith("cube_overworld")).isPresent();
+		return type.unwrapKey().filter(key -> key.location().getNamespace().equals(MOD_ID) && key.location().getPath().startsWith("cube_overworld")).isPresent();
 	}
 
 	/** Noise settings that make a vanilla noise generator store the cube as six face regions joined by seams. */
@@ -76,10 +78,12 @@ public class CubismMod {
 	);
 
 	/** Keeps seam chunks loaded. It expires unless {@link SeamTrackingView#refreshTickets} runs again within its timeout. */
-	public static final TicketType SEAM_TICKET = new TicketType(3L * SeamTrackingView.REFRESH_TICKS, TicketType.FLAG_LOADING);
+	public static final TicketType<ChunkPos> SEAM_TICKET = TicketType.create(
+		MOD_ID + ":seam", Comparator.comparingLong(ChunkPos::toLong), 3 * SeamTrackingView.REFRESH_TICKS
+	);
 	/** Runs entities and block ticks in the seam chunks within simulation distance, refreshed like {@link #SEAM_TICKET}. */
-	public static final TicketType SEAM_SIMULATION_TICKET = new TicketType(
-		3L * SeamTrackingView.REFRESH_TICKS, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION
+	public static final TicketType<ChunkPos> SEAM_SIMULATION_TICKET = TicketType.create(
+		MOD_ID + ":seam_simulation", Comparator.comparingLong(ChunkPos::toLong), 3 * SeamTrackingView.REFRESH_TICKS
 	);
 
 	/** Added to every biome. The feature acts only in the overworld and Nether of a cube world. */
@@ -94,17 +98,13 @@ public class CubismMod {
 	 * {@link #register} once for each of them.
 	 */
 	public static final List<ResourceKey<? extends Registry<?>>> REGISTRIES = List.of(
-		BuiltInRegistries.TICKET_TYPE.key(), BuiltInRegistries.FEATURE_TYPE.key(), BuiltInRegistries.LOOT_CONDITION_TYPE.key(), BuiltInRegistries.BLOCK.key(),
+		BuiltInRegistries.FEATURE.key(), BuiltInRegistries.LOOT_CONDITION_TYPE.key(), BuiltInRegistries.BLOCK.key(),
 		BuiltInRegistries.MOB_EFFECT.key(), BuiltInRegistries.POTION.key(), BuiltInRegistries.ITEM.key()
 	);
 
 	public static void register(ResourceKey<? extends Registry<?>> registry) {
-		if (registry.equals(BuiltInRegistries.TICKET_TYPE.key())) {
-			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam"), SEAM_TICKET);
-			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "seam_simulation"), SEAM_SIMULATION_TICKET);
-			Registry.register(BuiltInRegistries.TICKET_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "pregen"), CubePregen.TICKET);
-		} else if (registry.equals(BuiltInRegistries.FEATURE_TYPE.key())) {
-			Registry.register(BuiltInRegistries.FEATURE_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.CODEC);
+		if (registry.equals(BuiltInRegistries.FEATURE.key())) {
+			Registry.register(BuiltInRegistries.FEATURE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.CODEC);
 		} else if (registry.equals(BuiltInRegistries.LOOT_CONDITION_TYPE.key())) {
 			ExtraItemSources.register();
 		} else if (registry.equals(BuiltInRegistries.BLOCK.key())) {
@@ -133,7 +133,7 @@ public class CubismMod {
 	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 		if (StructureAudit.ENABLED) {
 			dispatcher.register(
-				Commands.literal("cubeaudit").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				Commands.literal("cubeaudit").requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
 					.executes(command -> StructureAudit.print(command.getSource()))
 					.then(Commands.literal("reset").executes(command -> {
 						StructureAudit.reset();

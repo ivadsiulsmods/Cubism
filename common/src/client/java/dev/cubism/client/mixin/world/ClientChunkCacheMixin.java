@@ -101,7 +101,7 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 			LevelChunk chunk = access.cubism$detachIfSeam(index, this.centerX, this.centerZ, this.storageRadius);
 			if (chunk != null) {
 				LoadTraceClient.count("chunk.toSeam");
-				this.seamChunks.put(cubism$key(chunk.getPos().pack()), chunk);
+				this.seamChunks.put(cubism$key(chunk.getPos().toLong()), chunk);
 				SeamRenderer.onChunkMovedToSeam(chunk.getPos());
 				SeamRenderer.onChunkLoaded(chunk.getPos());
 			}
@@ -118,7 +118,7 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 		while (iterator.hasNext()) {
 			LevelChunk chunk = iterator.next();
 			ChunkPos pos = chunk.getPos();
-			if (!this.cubism$isSeamChunk(pos.x(), pos.z())) {
+			if (!this.cubism$isSeamChunk(pos.x, pos.z)) {
 				iterator.remove();
 				LoadTraceClient.count("chunk.toVanilla");
 				SeamRenderer.onChunkMovedToVanilla(pos);
@@ -154,10 +154,10 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 		}
 		ChunkPos pos = new ChunkPos(chunkX, chunkZ);
 		LoadTraceClient.count("packet.seamStore");
-		LevelChunk chunk = this.seamChunks.get(cubism$key(pos.pack()));
+		LevelChunk chunk = this.seamChunks.get(cubism$key(pos.toLong()));
 		if (chunk == null) {
 			chunk = new LevelChunk(this.level, pos);
-			this.seamChunks.put(cubism$key(pos.pack()), chunk);
+			this.seamChunks.put(cubism$key(pos.toLong()), chunk);
 		}
 		chunk.replaceWithPacketData(chunkX, chunkZ, data);
 		this.level.onChunkLoaded(pos);
@@ -178,7 +178,7 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 	private void cubism$getSeamChunk(int chunkX, int chunkZ, ChunkStatus status, boolean loadOrGenerate, CallbackInfoReturnable<LevelChunk> cir) {
 		// Not seamChunks.isEmpty() first: on a ConcurrentHashMap it sums the counters, which cost more than the test.
 		if (this.cubism$isSeamChunk(chunkX, chunkZ)) {
-			LevelChunk chunk = this.seamChunks.get(cubism$key(ChunkPos.pack(chunkX, chunkZ)));
+			LevelChunk chunk = this.seamChunks.get(cubism$key(ChunkPos.asLong(chunkX, chunkZ)));
 			if (chunk != null) {
 				cir.setReturnValue(chunk);
 			}
@@ -187,7 +187,7 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 
 	@Inject(method = "drop", at = @At("HEAD"))
 	private void cubism$dropSeamChunk(ChunkPos pos, CallbackInfo ci) {
-		LevelChunk chunk = this.seamChunks.remove(cubism$key(pos.pack()));
+		LevelChunk chunk = this.seamChunks.remove(cubism$key(pos.toLong()));
 		LoadTraceClient.count(chunk != null ? "drop.seamStore" : "drop.vanillaStore");
 		if (chunk != null) {
 			this.level.unload(chunk);

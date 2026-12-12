@@ -16,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.ClockAdjustment;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -69,16 +68,15 @@ public final class CubismNeoForge {
 		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> PlanetMap.clear());
 		NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
 			if (event.getEntity() instanceof ServerPlayer player) {
-				CubeNetworking.onJoin(player, player.level().getServer());
+				CubeNetworking.onJoin(player, player.getServer());
 			}
 		});
-		// On Fabric, ServerLevelMixin wraps the wake-up call that NeoForge replaces with this event.
+		// Sleepers wake at the local dawn of their face.
 		NeoForge.EVENT_BUS.addListener((SleepFinishedTimeEvent event) -> {
 			ServerLevel level = (ServerLevel) event.getLevel();
-			long clockTicks = level.getServer().clockManager().getInstance(level.dimensionType().defaultClock().orElseThrow()).totalTicks();
-			int ticks = CubeTime.ticksToSleeperMorning(level, clockTicks);
+			int ticks = CubeTime.ticksToSleeperMorning(level, level.getDayTime());
 			if (ticks >= 0) {
-				event.setAdjustment(new ClockAdjustment.Relative(ticks));
+				event.setTimeAddition(level.getDayTime() + ticks);
 			}
 		});
 	}

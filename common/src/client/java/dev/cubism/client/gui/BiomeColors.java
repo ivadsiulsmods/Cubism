@@ -56,7 +56,7 @@ final class BiomeColors {
 
 	static Component name(Holder<Biome> biome) {
 		return biome.unwrapKey().map(key -> {
-			ResourceLocation id = key.identifier();
+			ResourceLocation id = key.location();
 			String translationKey = id.toLanguageKey("biome");
 			return Language.getInstance().has(translationKey) ? Component.translatable(translationKey) : Component.literal(id.toString());
 		}).orElse(Component.literal(biome.getRegisteredName()));

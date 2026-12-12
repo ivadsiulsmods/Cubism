@@ -296,9 +296,9 @@ public final class CubeStructureMap {
 						Math.floorDiv(minChunkZ, spacing) - moved, Math.floorDiv(maxChunkZ, spacing) + moved,
 						(cellX, cellZ) -> {
 							ChunkPos potential = spread.getPotentialStructureChunk(state.getLevelSeed(), cellX * spacing, cellZ * spacing);
-							return potential.x() >= minChunkX && potential.x() <= maxChunkX && potential.z() >= minChunkZ && potential.z() <= maxChunkZ
-								&& tried.add((long) potential.x() << 32 | (potential.z() & 0xFFFFFFFFL))
-								&& chunk.visit(potential.x(), potential.z());
+							return potential.x >= minChunkX && potential.x <= maxChunkX && potential.z >= minChunkZ && potential.z <= maxChunkZ
+								&& tried.add((long) potential.x << 32 | (potential.z & 0xFFFFFFFFL))
+								&& chunk.visit(potential.x, potential.z);
 						}
 					);
 				} else {

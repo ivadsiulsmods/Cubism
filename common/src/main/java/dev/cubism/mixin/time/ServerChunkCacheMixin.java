@@ -23,6 +23,6 @@ public abstract class ServerChunkCacheMixin {
 
 	@WrapMethod(method = "tickSpawningChunk")
 	private void cubism$spawnAtLocalTime(LevelChunk chunk, List<MobCategory> categories, NaturalSpawner.SpawnState state, Operation<Void> original) {
-		CubeTime.at(this.level, chunk.getPos().getMiddleBlockX(), chunk.getMaxY(), chunk.getPos().getMiddleBlockZ(), () -> original.call(chunk, categories, state));
+		CubeTime.at(this.level, chunk.getPos().getMiddleBlockX(), (chunk.getMaxBuildHeight() - 1), chunk.getPos().getMiddleBlockZ(), () -> original.call(chunk, categories, state));
 	}
 }

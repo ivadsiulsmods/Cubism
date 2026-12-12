@@ -86,8 +86,8 @@ public abstract class ChunkMapMixin {
 			LongOpenHashSet loose = new LongOpenHashSet();
 			layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), seamDistance + SEAM_HOLD_CHUNKS, loose);
 			previous.forEach(pos -> {
-				if (loose.contains(pos.pack())) {
-					seamChunks.add(pos.pack());
+				if (loose.contains(pos.toLong())) {
+					seamChunks.add(pos.toLong());
 				}
 			});
 		}
@@ -123,7 +123,7 @@ public abstract class ChunkMapMixin {
 			return;
 		}
 		if (next instanceof SeamTrackingView to && !(previous instanceof SeamTrackingView from && from.base().center().equals(to.base().center()))) {
-			player.connection.send(new ClientboundSetChunkCacheCenterPacket(to.base().center().x(), to.base().center().z()));
+			player.connection.send(new ClientboundSetChunkCacheCenterPacket(to.base().center().x, to.base().center().z));
 		}
 		SeamTrackingView.difference(previous, next, pos -> this.markChunkPendingToSend(player, pos), pos -> dropChunk(player, pos));
 		player.setChunkTrackingView(next);
@@ -152,7 +152,7 @@ public abstract class ChunkMapMixin {
 		}
 		LongOpenHashSet added = new LongOpenHashSet();
 		for (LevelChunk chunk : output) {
-			added.add(chunk.getPos().pack());
+			added.add(chunk.getPos().toLong());
 		}
 		for (ServerPlayer player : this.level.players()) {
 			if (player.getChunkTrackingView() instanceof SeamTrackingView view) {

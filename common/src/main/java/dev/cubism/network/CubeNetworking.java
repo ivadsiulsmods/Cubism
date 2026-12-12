@@ -209,7 +209,7 @@ public final class CubeNetworking {
 			if (pending.level() != level) {
 				return false;
 			}
-			for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pending.payload().pos()), false)) {
+			for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(new ChunkPos(pending.payload().pos()), false)) {
 				send(player, pending.payload());
 			}
 			return true;

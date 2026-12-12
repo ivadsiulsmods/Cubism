@@ -280,9 +280,9 @@ public final class LoadTrace {
 				int[] seam = new int[2];
 				Long2ObjectLinkedOpenHashMap<ChunkHolder> visible = chunkMap.cubism$visibleChunkMap();
 				view.forEach(pos -> {
-					int[] tally = view.seamChunks().contains(pos.pack()) ? seam : base;
+					int[] tally = view.seamChunks().contains(pos.toLong()) ? seam : base;
 					tally[0]++;
-					ChunkHolder holder = visible.get(pos.pack());
+					ChunkHolder holder = visible.get(pos.toLong());
 					if (holder != null && holder.getLatestStatus() == ChunkStatus.FULL) {
 						tally[1]++;
 					}

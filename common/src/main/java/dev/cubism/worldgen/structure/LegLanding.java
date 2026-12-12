@@ -67,7 +67,7 @@ public final class LegLanding extends SavedData {
 	private static Set<Long> chunks(List<Write> leg) {
 		Set<Long> chunks = new HashSet<>();
 		for (Write write : leg) {
-			chunks.add(ChunkPos.pack(BlockPos.getX(write.pos()) >> 4, BlockPos.getZ(write.pos()) >> 4));
+			chunks.add(ChunkPos.asLong(BlockPos.getX(write.pos()) >> 4, BlockPos.getZ(write.pos()) >> 4));
 		}
 		return chunks;
 	}
@@ -148,7 +148,7 @@ public final class LegLanding extends SavedData {
 	 */
 	private static int add(ServerLevel server, SeamLayout layout, List<Write> leg, BlockPos pos, BlockState state, int face) {
 		int[] owner = new int[3];
-		if (!layout.ownerStorage(pos.getX(), pos.getY(), pos.getZ(), owner) || owner[1] < server.getMinY() || owner[1] >= server.getMaxY()) {
+		if (!layout.ownerStorage(pos.getX(), pos.getY(), pos.getZ(), owner) || owner[1] < server.getMinBuildHeight() || owner[1] >= (server.getMaxBuildHeight() - 1)) {
 			return -1;
 		}
 		int ownerFace = layout.faceIndexAt(owner[0]);
@@ -167,10 +167,10 @@ public final class LegLanding extends SavedData {
 	/** Draws the legs that wait for a chunk, when it is loaded. */
 	public static void onChunkLoad(ServerLevel level, ChunkPos chunk) {
 		LegLanding data = level.getDataStorage().get(TYPE);
-		if (data != null && data.byChunk.containsKey(chunk.pack())) {
+		if (data != null && data.byChunk.containsKey(chunk.toLong())) {
 			// The event comes before getChunkNow can see the chunk, and execute would run on this thread at once.
 			level.getServer().schedule(level.getServer().wrapRunnable(() -> {
-				List<List<Write>> waiting = data.byChunk.get(chunk.pack());
+				List<List<Write>> waiting = data.byChunk.get(chunk.toLong());
 				if (waiting != null) {
 					List.copyOf(waiting).forEach(leg -> data.tryDraw(level, leg));
 				}

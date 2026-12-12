@@ -79,7 +79,7 @@ public final class FoldedStarts {
 				if (fold.to != face) {
 					continue;
 				}
-				BoundingBox strip = fold.strip(host.getMinY(), host.getMaxY());
+				BoundingBox strip = fold.strip(host.getMinBuildHeight(), (host.getMaxBuildHeight() - 1));
 				if (!strip.isInside(hostMiddle)) {
 					continue;
 				}
@@ -100,7 +100,7 @@ public final class FoldedStarts {
 		// An underground structure folds about a hinge at its depth (see SeamFold.Fold#atDepth), so the flat place of this chunk
 		// moves along the edge normal by twice the depth. The window spans all depths down to the bottom of the cube, or
 		// in the Nether all heights up to the roof.
-		int deepest = layout.nether ? -layout.openHeight : Math.min(r, layout.surfaceY - host.getMinY());
+		int deepest = layout.nether ? -layout.openHeight : Math.min(r, layout.surfaceY - host.getMinBuildHeight());
 		BlockPos hostMiddle = new BlockPos(host.getPos().getMiddleBlockX(), 0, host.getPos().getMiddleBlockZ());
 		BlockPos deepFlat = fold.atDepth(deepest).inverse(hostMiddle);
 		int minChunkX = Math.floorDiv(Math.min(flat.getX(), deepFlat.getX()) - REACH, 16);
@@ -162,7 +162,7 @@ public final class FoldedStarts {
 			return null;
 		}
 		BlockPos center = visible.getCenter();
-		if (ChunkPos.containing(center).x() != host.x() || ChunkPos.containing(center).z() != host.z()) {
+		if (new ChunkPos(center).x != host.x || new ChunkPos(center).z != host.z) {
 			return null;
 		}
 		StructureStart copy = new StructureStart(source.getStructure(), host, 0, new PiecesContainer(pieces));
@@ -283,7 +283,7 @@ public final class FoldedStarts {
 		ResourceKey<Level> level, LevelHeightAccessor heights, int chunkX, int chunkZ
 	) {
 		Map<Long, List<StructureStart>> cache = STARTS.computeIfAbsent(state, key -> new ConcurrentHashMap<>());
-		return cache.computeIfAbsent(ChunkPos.pack(chunkX, chunkZ), key -> {
+		return cache.computeIfAbsent(ChunkPos.asLong(chunkX, chunkZ), key -> {
 			List<StructureStart> starts = new ArrayList<>();
 			Climate.Sampler climate = state.randomState().sampler();
 			for (Holder<StructureSet> set : state.possibleStructureSets()) {

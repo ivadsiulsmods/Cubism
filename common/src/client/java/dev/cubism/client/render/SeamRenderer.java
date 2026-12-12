@@ -138,13 +138,13 @@ public final class SeamRenderer {
 		if (SeamClient.SODIUM) {
 			return;
 		}
-		chunks.add(pos.pack());
-		pendingChunks.add(pos.pack());
+		chunks.add(pos.toLong());
+		pendingChunks.add(pos.toLong());
 		// The border faces of a neighbor chunk were built against a missing chunk.
-		markChunkDirty(pos.x() - 1, pos.z());
-		markChunkDirty(pos.x() + 1, pos.z());
-		markChunkDirty(pos.x(), pos.z() - 1);
-		markChunkDirty(pos.x(), pos.z() + 1);
+		markChunkDirty(pos.x - 1, pos.z);
+		markChunkDirty(pos.x + 1, pos.z);
+		markChunkDirty(pos.x, pos.z - 1);
+		markChunkDirty(pos.x, pos.z + 1);
 	}
 
 	/**
@@ -164,7 +164,7 @@ public final class SeamRenderer {
 			for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
 				// The first block under the wedge boundary of the column, which belongs to the neighbor face.
 				int y = layout.centerY + Math.max(Math.abs(x - offset), Math.abs(z)) - 1;
-				if (y >= level.getMinY() && y <= level.getMaxY() && layout.ownerStorage(x, y, z, owner)) {
+				if (y >= level.getMinBuildHeight() && y <= (level.getMaxBuildHeight() - 1) && layout.ownerStorage(x, y, z, owner)) {
 					targets.add(SectionPos.asLong(SectionPos.blockToSectionCoord(owner[0]), SectionPos.blockToSectionCoord(owner[1]), SectionPos.blockToSectionCoord(owner[2])));
 				}
 			}
@@ -271,9 +271,9 @@ public final class SeamRenderer {
 		if (SeamClient.SODIUM) {
 			return;
 		}
-		chunks.remove(pos.pack());
-		pendingChunks.remove(pos.pack());
-		for (long node : sectionNodes(pos.x(), pos.z())) {
+		chunks.remove(pos.toLong());
+		pendingChunks.remove(pos.toLong());
+		for (long node : sectionNodes(pos.x, pos.z)) {
 			SeamSection section = sections.remove(node);
 			if (section != null) {
 				section.reset();
@@ -303,10 +303,10 @@ public final class SeamRenderer {
 		if (SeamClient.SODIUM) {
 			return;
 		}
-		chunks.remove(pos.pack());
-		pendingChunks.remove(pos.pack());
+		chunks.remove(pos.toLong());
+		pendingChunks.remove(pos.toLong());
 		ViewArea viewArea = Minecraft.getInstance().levelRenderer.viewArea();
-		for (long node : sectionNodes(pos.x(), pos.z())) {
+		for (long node : sectionNodes(pos.x, pos.z)) {
 			SeamSection section = sections.remove(node);
 			if (section == null) {
 				continue;
@@ -342,7 +342,7 @@ public final class SeamRenderer {
 			return;
 		}
 		for (int y = viewArea.minSectionY(); y < viewArea.minSectionY() + viewArea.sectionCount(); y++) {
-			long node = SectionPos.asLong(pos.x(), y, pos.z());
+			long node = SectionPos.asLong(pos.x, y, pos.z);
 			SectionRenderDispatcher.RenderSection section = viewArea.getRenderSectionAt(SectionPos.of(node).origin());
 			if (section != null && section.getSectionNode() == node && section.getSectionMesh() instanceof CompiledSectionMesh && !sections.containsKey(node)) {
 				SeamSection holder = new SeamSection(Minecraft.getInstance().levelRenderer.sectionRenderDispatcher(), node);
@@ -468,14 +468,14 @@ public final class SeamRenderer {
 			} else {
 				dirtySections.add(node);
 			}
-		} else if (chunks.contains(ChunkPos.pack(sectionX, sectionZ))) {
+		} else if (chunks.contains(ChunkPos.asLong(sectionX, sectionZ))) {
 			// A block placed in an empty section gives the section its first geometry.
-			pendingChunks.add(ChunkPos.pack(sectionX, sectionZ));
+			pendingChunks.add(ChunkPos.asLong(sectionX, sectionZ));
 		}
 	}
 
 	private static void markChunkDirty(int chunkX, int chunkZ) {
-		if (chunks.contains(ChunkPos.pack(chunkX, chunkZ))) {
+		if (chunks.contains(ChunkPos.asLong(chunkX, chunkZ))) {
 			for (long node : sectionNodes(chunkX, chunkZ)) {
 				if (sections.containsKey(node)) {
 					dirtySections.add(node);

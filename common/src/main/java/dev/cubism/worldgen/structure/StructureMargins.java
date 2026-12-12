@@ -111,7 +111,7 @@ public final class StructureMargins {
 		double scale = (double) (reach - margin) / (layout.spacing / 2);
 		int x = Math.floorDiv(faceX + (int) Math.round((centerX - faceX) * scale), 16);
 		int z = Math.floorDiv((int) Math.round(centerZ * scale), 16);
-		return x == chunk.x() && z == chunk.z() ? chunk : new ChunkPos(x, z);
+		return x == chunk.x && z == chunk.z ? chunk : new ChunkPos(x, z);
 	}
 
 	/** How far, in blocks, {@link #squeeze} can move a start chunk. */
@@ -132,7 +132,7 @@ public final class StructureMargins {
 		int width = layout.nether ? box.minY() - layout.centerY : Math.min(layout.radius, box.minY() - layout.centerY);
 		int dx = box.maxX() - faceX > width ? -1 : box.minX() - faceX < -width ? 1 : 0;
 		int dz = box.maxZ() > width ? -1 : box.minZ() < -width ? 1 : 0;
-		return new ChunkPos(chunk.x() + dx * steps, chunk.z() + dz * steps);
+		return new ChunkPos(chunk.x + dx * steps, chunk.z + dz * steps);
 	}
 
 	/** The top of a mineshaft, as vanilla keeps it: 10 blocks below sea level. */

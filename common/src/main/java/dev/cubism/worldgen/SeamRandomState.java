@@ -14,6 +14,9 @@ public interface SeamRandomState {
 	 */
 	void cubism$enableSeams(SeamLayout layout, int temperature, int humidity, boolean flat);
 
+	/** The layout of {@link #cubism$enableSeams}, or null for a random state that is not in seam storage. */
+	@org.jetbrains.annotations.Nullable SeamLayout cubism$layout();
+
 	/** Rewrites the router to read cube coordinates, for maps of the cube that do not generate terrain. */
 	void cubism$enableCubeCoordinates(SeamLayout layout, int temperature, int humidity);
 

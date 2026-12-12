@@ -29,12 +29,19 @@ public abstract class RandomStateMixin implements SeamRandomState {
 
 	/** The router before the first rewrite, so that a second setup starts from vanilla again. */
 	@Unique private @Nullable NoiseRouter plainRouter;
+	@Unique private @Nullable SeamLayout layout;
+
+	@Override
+	public @Nullable SeamLayout cubism$layout() {
+		return this.layout;
+	}
 
 	@Override
 	public void cubism$enableSeams(SeamLayout layout, int temperature, int humidity, boolean flat) {
 		if (this.plainRouter == null) {
 			this.plainRouter = this.router;
 		}
+		this.layout = layout;
 		SeamDensity seams = new SeamDensity((RandomState) (Object) this, layout);
 		NoiseRouter router = CubeDensityFunctions.map(CubeDensityFunctions.withClimateShift(this.plainRouter, temperature, humidity), seams::rewrite);
 		if (flat) {

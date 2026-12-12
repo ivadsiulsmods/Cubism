@@ -137,25 +137,25 @@ public final class NetherComplexes {
 		int maxX = faceChunk + Math.floorDiv(reach - 1, 16);
 		int minZ = Math.floorDiv(-reach, 16);
 		int maxZ = Math.floorDiv(reach - 1, 16);
-		int maxRing = Math.max(Math.max(start.x() - minX, maxX - start.x()), Math.max(start.z() - minZ, maxZ - start.z()));
+		int maxRing = Math.max(Math.max(start.x - minX, maxX - start.x), Math.max(start.z - minZ, maxZ - start.z));
 		ChunkPos best = null;
 		long bestDistance = Long.MAX_VALUE;
 		for (int ring = 0; ring <= maxRing && (long) ring * ring <= bestDistance; ring++) {
 			for (int dx = -ring; dx <= ring; dx++) {
-				int x = start.x() + dx;
+				int x = start.x + dx;
 				if (x < minX || x > maxX) {
 					continue;
 				}
 				// The rows at both ends of the ring are whole. In between, only the two end chunks lie on the ring.
 				int step = Math.abs(dx) == ring ? 1 : Math.max(1, 2 * ring);
 				for (int dz = -ring; dz <= ring; dz += step) {
-					int z = start.z() + dz;
+					int z = start.z + dz;
 					if (z < minZ || z > maxZ) {
 						continue;
 					}
 					long distance = (long) dx * dx + (long) dz * dz;
 					// Ties go to the lowest x, then the lowest z, as in the old full scan, so that old worlds keep their places.
-					boolean earlier = best != null && (x < best.x() || x == best.x() && z < best.z());
+					boolean earlier = best != null && (x < best.x || x == best.x && z < best.z);
 					if (distance < bestDistance || distance == bestDistance && earlier) {
 						ChunkPos chunk = new ChunkPos(x, z);
 						if (valid.test(chunk)) {

@@ -35,7 +35,7 @@ public record SeamTrackingView(
 	 */
 	public void addTickets(ServerLevel level, ServerPlayer player) {
 		for (long chunk : this.nearSeamChunks) {
-			level.getChunkSource().addTicketWithRadius(CubismMod.SEAM_TICKET, ChunkPos.unpack(chunk), 1);
+			level.getChunkSource().addRegionTicket(CubismMod.SEAM_TICKET, new ChunkPos(chunk), 1, new ChunkPos(chunk));
 		}
 		LongSet reached = this.seamChunks;
 		int loaded = this.loadedRings(level);
@@ -46,12 +46,12 @@ public record SeamTrackingView(
 		}
 		for (long chunk : this.seamChunks) {
 			if (reached.contains(chunk)) {
-				level.getChunkSource().addTicketWithRadius(CubismMod.SEAM_TICKET, ChunkPos.unpack(chunk), 1);
+				level.getChunkSource().addRegionTicket(CubismMod.SEAM_TICKET, new ChunkPos(chunk), 1, new ChunkPos(chunk));
 			}
 		}
 		for (long chunk : this.simulatedSeamChunks) {
 			if (reached.contains(chunk)) {
-				level.getChunkSource().addTicketWithRadius(CubismMod.SEAM_SIMULATION_TICKET, ChunkPos.unpack(chunk), 2);
+				level.getChunkSource().addRegionTicket(CubismMod.SEAM_SIMULATION_TICKET, new ChunkPos(chunk), 2, new ChunkPos(chunk));
 			}
 		}
 	}
@@ -72,10 +72,10 @@ public record SeamTrackingView(
 		int[] total = new int[distance + 1];
 		int[] full = new int[distance + 1];
 		this.base.forEach(pos -> {
-			int ring = Math.max(Math.abs(pos.x() - center.x()), Math.abs(pos.z() - center.z()));
-			if (ring <= distance && this.inBase(pos.x(), pos.z(), true)) {
+			int ring = Math.max(Math.abs(pos.x - center.x), Math.abs(pos.z - center.z));
+			if (ring <= distance && this.inBase(pos.x, pos.z, true)) {
 				total[ring]++;
-				ChunkHolder holder = visible.get(pos.pack());
+				ChunkHolder holder = visible.get(pos.toLong());
 				if (holder != null && holder.getLatestStatus() == ChunkStatus.FULL) {
 					full[ring]++;
 				}
@@ -99,7 +99,7 @@ public record SeamTrackingView(
 
 	@Override
 	public boolean contains(int chunkX, int chunkZ, boolean includeNeighbors) {
-		return this.inBase(chunkX, chunkZ, includeNeighbors) || this.seamChunks.contains(ChunkPos.pack(chunkX, chunkZ));
+		return this.inBase(chunkX, chunkZ, includeNeighbors) || this.seamChunks.contains(ChunkPos.asLong(chunkX, chunkZ));
 	}
 
 	private boolean inBase(int chunkX, int chunkZ, boolean includeNeighbors) {
@@ -110,13 +110,13 @@ public record SeamTrackingView(
 	@Override
 	public void forEach(Consumer<ChunkPos> consumer) {
 		this.base.forEach(pos -> {
-			if (this.inBase(pos.x(), pos.z(), true)) {
+			if (this.inBase(pos.x, pos.z, true)) {
 				consumer.accept(pos);
 			}
 		});
 		for (long chunk : this.seamChunks) {
-			ChunkPos pos = ChunkPos.unpack(chunk);
-			if (!this.inBase(pos.x(), pos.z(), true)) {
+			ChunkPos pos = new ChunkPos(chunk);
+			if (!this.inBase(pos.x, pos.z, true)) {
 				consumer.accept(pos);
 			}
 		}

@@ -31,7 +31,7 @@ public abstract class VillagerMixin {
 		Villager self = (Villager) (Object) this;
 		VillagerData data = self.getVillagerData();
 		data.profession().unwrapKey().ifPresent(profession -> ExtraItemSources.addTradeSet(
-			(AbstractVillagerInvoker) self, level, self.getOffers(), profession.identifier().getPath() + "/level_" + data.level()
+			(AbstractVillagerInvoker) self, level, self.getOffers(), profession.location().getPath() + "/level_" + data.level()
 		));
 		if (data.level() == 2 && data.profession().is(VillagerProfession.ARMORER)) {
 			((AbstractVillagerInvoker) self).cubism$addOffersFromTradeSet(level, self.getOffers(), HEAVY_UPGRADE_TRADE);

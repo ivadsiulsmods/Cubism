@@ -1,21 +1,13 @@
 package dev.cubism.time;
 
 import dev.cubism.CubismMod;
-import dev.cubism.mixin.time.AttributeTrackSamplerAccessor;
 import dev.cubism.cube.SeamLayout;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.attribute.EnvironmentAttribute;
-import net.minecraft.world.attribute.EnvironmentAttributeSystem;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.attribute.WeatherAttributes;
-import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.timeline.Timeline;
 import org.joml.Matrix3f;
 
 import java.util.function.Supplier;
@@ -23,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * One sun for the whole cube. The cube turns once a day about its diagonal (1, 1, 1) under a fixed sun, so every face
  * gets the same day, shifted in time: noon on UP is 4000 ticks after noon on WEST, and DOWN has midnight then. Each
- * face samples the vanilla timelines at its own local time, so the sky, light, mobs and beds follow the local sun.
+ * face reads the day at its own local time, so the sky, light, mobs and beds follow the local sun.
  * The sun of a face rises and sets at the vanilla times, but stands 54.7 degrees high at noon, not overhead.
  */
 public final class CubeTime {
@@ -79,7 +71,7 @@ public final class CubeTime {
 
 	/** The time of the day clock of a level, in ticks. */
 	public static long clockTicks(Level level) {
-		return level.dimensionType().defaultClock().map(clock -> level.clockManager().getInstance(clock).totalTicks()).orElse(0L);
+		return level.getDayTime();
 	}
 
 	/**
@@ -150,46 +142,10 @@ public final class CubeTime {
 		return ticksToMorning(layout, clockTicks, sleeper.position());
 	}
 
-	/**
-	 * Replaces the timeline layers of vanilla in the cube level with layers that sample the local time. Returns false
-	 * for any other level, which keeps the vanilla layers.
-	 */
-	public static boolean addDynamicLayers(EnvironmentAttributeSystem.Builder builder, Level level) {
-		if (!CubismMod.isCubeOverworld(level.dimensionTypeRegistration())) {
-			return false;
-		}
-		State state = new State(level);
-		((CubeTimeLevel) level).cubism$setCubeTime(state);
-		ClockManager clocks = level.clockManager();
-		level.dimensionType().timelines().forEach(timeline -> {
-			Timeline value = ((Holder<Timeline>) timeline).value();
-			for (EnvironmentAttribute<?> attribute : value.attributes()) {
-				addTrack(builder, state, attribute, value, clocks);
-			}
-		});
-		if (level.canHaveWeather()) {
-			WeatherAttributes.addBuiltinLayers(builder, WeatherAttributes.WeatherAccess.from(level));
-		}
-		return true;
-	}
-
-	@SuppressWarnings("unchecked")
-	private static <V, A> void addTrack(
-		EnvironmentAttributeSystem.Builder builder, State state, EnvironmentAttribute<V> attribute, Timeline timeline, ClockManager clocks
-	) {
-		AttributeTrackSamplerAccessor<V, A> track = (AttributeTrackSamplerAccessor<V, A>) (Object) timeline.createTrackSampler(attribute, clocks);
-		if (attribute == EnvironmentAttributes.MOON_PHASE) {
-			// The moon is one body over the whole cube. With the local time its phase changed where the local day number
-			// did, at a crossing of faces, so it takes the clock of the world.
-			builder.addTimeBasedLayer(attribute, (base, cacheTickId) ->
-				track.cubism$modifier().apply(base, track.cubism$argumentSampler().sample(clocks.getInstance(track.cubism$clock()).totalTicks())));
-		} else if (attribute.isPositional()) {
-			builder.addPositionalLayer(attribute, (base, pos, interpolator) ->
-				track.cubism$modifier().apply(base, track.cubism$argumentSampler().sample(state.ticks(clocks.getInstance(track.cubism$clock()).totalTicks(), state.offsetAt(clocks.getInstance(track.cubism$clock()).totalTicks(), pos)))));
-		} else {
-			// No position: the time of the entity or chunk that ticks, which State.darken sets.
-			builder.addTimeBasedLayer(attribute, (base, cacheTickId) ->
-				track.cubism$modifier().apply(base, track.cubism$argumentSampler().sample(state.ticks(clocks.getInstance(track.cubism$clock()).totalTicks(), state.sampleOffset))));
+	/** Gives the cube level its local time. Does nothing in any other level. */
+	public static void setUp(Level level) {
+		if (CubismMod.isCubeOverworld(level.dimensionTypeRegistration())) {
+			((CubeTimeLevel) level).cubism$setCubeTime(new State(level));
 		}
 	}
 
@@ -231,11 +187,9 @@ public final class CubeTime {
 
 	public static final class State {
 		private final Level level;
-		/** Added to the clock by the layers of attributes that have no position. Zero outside {@link #darken}. */
-		private int sampleOffset;
 		private final Int2IntOpenHashMap darkenByOffset = new Int2IntOpenHashMap();
 		private long darkenTick = Long.MIN_VALUE;
-		/** When set, every layer samples this local time, for any position. Set only inside {@link #sampleAt}. */
+		/** When set, the time of day of the level is this local time, for any position. Set only inside {@link #sampleAt}. */
 		private long forcedTicks;
 		private boolean forced;
 
@@ -243,26 +197,19 @@ public final class CubeTime {
 			this.level = level;
 		}
 
-		private int offsetAt(long clockTicks, Vec3 pos) {
-			SeamLayout layout = SeamLayout.of(this.level);
-			return layout == null ? 0 : offsetTicks(layout, clockTicks, pos.x, pos.y, pos.z);
+		/** The day time that the level reads, which {@link #sampleAt} can force. */
+		public long dayTime(long dayTime) {
+			return this.forced ? this.forcedTicks : dayTime;
 		}
 
-		private long ticks(long clockTicks, int offset) {
-			return this.forced ? this.forcedTicks : clockTicks + offset;
-		}
-
-		/** Reads attribute values as they are at one local time of day, wherever they are sampled. */
+		/** Reads values of the level as they are at one local time of day. */
 		public <T> T sampleAt(long ticks, Supplier<T> action) {
-			EnvironmentAttributeSystem attributes = this.level.environmentAttributes();
 			this.forcedTicks = ticks;
 			this.forced = true;
-			attributes.invalidateTickCache();
 			try {
 				return action.get();
 			} finally {
 				this.forced = false;
-				attributes.invalidateTickCache();
 			}
 		}
 
@@ -272,16 +219,15 @@ public final class CubeTime {
 				this.darkenByOffset.clear();
 			}
 			int key = Math.floorMod(Math.round(offset / (float) DARKEN_STEP) * DARKEN_STEP, DAY_TICKS);
-			return this.darkenByOffset.computeIfAbsent(key, k -> {
-				// The level caches attribute values for the tick, so the cache is cleared around the sample.
-				EnvironmentAttributeSystem attributes = this.level.environmentAttributes();
-				this.sampleOffset = k;
-				attributes.invalidateTickCache();
-				float light = attributes.getDimensionValue(EnvironmentAttributes.SKY_LIGHT_LEVEL);
-				this.sampleOffset = 0;
-				attributes.invalidateTickCache();
-				return (int) (15.0F - light);
-			});
+			return this.darkenByOffset.computeIfAbsent(key, k -> darkenAtTime(this.level, this.level.getDayTime() + k));
 		}
+	}
+
+	/** The sky darkening of vanilla at a time of day, with the rain and thunder of the level. */
+	private static int darkenAtTime(Level level, long dayTime) {
+		double rain = 1.0 - level.getRainLevel(1.0F) * 5.0F / 16.0;
+		double thunder = 1.0 - level.getThunderLevel(1.0F) * 5.0F / 16.0;
+		double sun = 0.5 + 2.0 * Mth.clamp(Mth.cos(level.dimensionType().timeOfDay(dayTime) * (float) (Math.PI * 2)), -0.25, 0.25);
+		return (int) ((1.0 - sun * rain * thunder) * 11.0);
 	}
 }

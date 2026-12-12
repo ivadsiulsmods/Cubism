@@ -12,9 +12,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.clock.ClockTimeMarker;
-import net.minecraft.world.clock.ServerClockManager;
-import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
@@ -39,23 +36,7 @@ public abstract class ServerLevelMixin {
 
 	@WrapMethod(method = "tickChunk")
 	private void cubism$tickChunkAtLocalTime(LevelChunk chunk, int tickSpeed, Operation<Void> original) {
-		CubeTime.at((ServerLevel) (Object) this, chunk.getPos().getMiddleBlockX(), chunk.getMaxY(), chunk.getPos().getMiddleBlockZ(), () -> original.call(chunk, tickSpeed));
-	}
-
-	// NeoForge moves this call into ClockAdjustment, so it misses there and CubismNeoForge sets the wake-up time from SleepFinishedTimeEvent.
-	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/clock/ServerClockManager;moveToTimeMarker(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/clock/ServerClockManager$MoveResult;"), require = 0)
-	private ServerClockManager.MoveResult cubism$wakeAtLocalDawn(
-		ServerClockManager clocks, Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> marker, Operation<ServerClockManager.MoveResult> original
-	) {
-		int ticks = CubeTime.ticksToSleeperMorning((ServerLevel) (Object) this, clocks.getInstance(clock).totalTicks());
-		if (ticks < 0) {
-			return original.call(clocks, clock, marker);
-		}
-		if (ticks == 0) {
-			return ServerClockManager.MoveResult.NOT_MOVED;
-		}
-		clocks.addTicks(clock, ticks);
-		return ServerClockManager.MoveResult.MOVED;
+		CubeTime.at((ServerLevel) (Object) this, chunk.getPos().getMiddleBlockX(), (chunk.getMaxBuildHeight() - 1), chunk.getPos().getMiddleBlockZ(), () -> original.call(chunk, tickSpeed));
 	}
 
 	// Players see the crack of a block across a seam, so the distance check uses the player moved into the region of the block.

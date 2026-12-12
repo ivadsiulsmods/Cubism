@@ -1,15 +1,20 @@
 package dev.cubism.mixin.worldgen;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.world.level.biome.Climate;
+
 import com.mojang.serialization.JsonOps;
 import dev.cubism.debug.LoadTrace;
 import dev.cubism.worldgen.CubePregen;
 import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.worldgen.PlanetMap;
 import dev.cubism.cube.SeamLayout;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.LevelLoadListener;
 import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
@@ -37,10 +42,6 @@ public abstract class MinecraftServerMixin {
 	@Shadow
 	private long nextTickTimeNanos;
 
-	@Shadow
-	@Final
-	private LevelLoadListener levelLoadListener;
-
 	@Unique
 	private boolean cubism$newWorld;
 
@@ -56,8 +57,6 @@ public abstract class MinecraftServerMixin {
 	@Shadow
 	public abstract boolean isRunning();
 
-	@Shadow
-	protected abstract GlobalPos selectLevelLoadFocusPos();
 
 	@Inject(method = "loadLevel", at = @At("HEAD"))
 	private void cubism$traceLoadLevel(CallbackInfo ci) {
@@ -72,7 +71,7 @@ public abstract class MinecraftServerMixin {
 	}
 
 	/** Spawn is chosen only when the world is new. Pre-generation runs only then. */
-	@Inject(method = "createLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;setInitialSpawn(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/storage/ServerLevelData;ZZLnet/minecraft/server/level/progress/LevelLoadListener;)V"))
+	@Inject(method = "createLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;setInitialSpawn(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/storage/ServerLevelData;ZZ)V"))
 	private void cubism$markNewWorld(CallbackInfo ci) {
 		this.cubism$newWorld = true;
 		LoadTrace.event("server: new world, choosing the spawn");
@@ -89,7 +88,7 @@ public abstract class MinecraftServerMixin {
 		SeamLayout layout = SeamLayout.of(this.overworld());
 		if (layout != null) {
 			CubeSettings settings = CubeSettings.of(this.overworld().getChunkSource().getGenerator());
-			LoadTrace.event("server: createLevels done, cube " + settings + ", spawn " + this.selectLevelLoadFocusPos().pos());
+			LoadTrace.event("server: createLevels done, cube " + settings + ", spawn " + this.overworld().getSharedSpawnPos());
 			// In the form of generator-settings. A world keeps the settings it was made with, whatever server.properties says now.
 			cubism$LOGGER.info("Cube world settings: {}", CubeSettings.CODEC.encodeStart(JsonOps.INSTANCE, settings).getOrThrow());
 		} else {
@@ -114,7 +113,7 @@ public abstract class MinecraftServerMixin {
 		if (!this.cubism$newWorld) {
 			return;
 		}
-		ChunkPos spawn = ChunkPos.containing(this.selectLevelLoadFocusPos().pos());
+		ChunkPos spawn = new ChunkPos(this.overworld().getSharedSpawnPos());
 		CubePregen pregen = CubePregen.start(level, layout, CubeSettings.of(level.getChunkSource().getGenerator()), spawn);
 		if (pregen == null) {
 			return;
@@ -122,9 +121,7 @@ public abstract class MinecraftServerMixin {
 		cubism$LOGGER.info("Generating {} chunk columns of the cube before the first player joins", pregen.total());
 		long start = Util.getMillis();
 		long lastLog = start;
-		// The vanilla tracker does not count this stage. It only makes the loading screen show the progress bar, and the
-		// screen fills the bar from the counts in Progress. LOAD_INITIAL_CHUNKS here pushed the bar past its end.
-		this.levelLoadListener.start(LevelLoadListener.Stage.PREPARE_GLOBAL_SPAWN, pregen.total());
+		// The loading screen fills its bar from the counts in Progress.
 		CubePregen.Progress progress = CubePregen.progress();
 		if (progress != null) {
 			progress.pregenTotal = pregen.total();
@@ -154,7 +151,6 @@ public abstract class MinecraftServerMixin {
 			progress.pregenDone = pregen.total();
 			progress.pregenFinished = true;
 		}
-		this.levelLoadListener.finish(LevelLoadListener.Stage.PREPARE_GLOBAL_SPAWN);
 		LoadTrace.event("server: pre-generation done in " + (Util.getMillis() - start) + " ms");
 		cubism$LOGGER.info("Generated {} chunk columns in {} s", pregen.total(), (Util.getMillis() - start) / 1000L);
 	}
@@ -164,14 +160,49 @@ public abstract class MinecraftServerMixin {
 		LoadTrace.serverSample(this.overworld(), "initial chunks", null);
 	}
 
-	@Inject(method = "prepareLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/progress/LevelLoadListener;start(Lnet/minecraft/server/level/progress/LevelLoadListener$Stage;I)V"))
-	private void cubism$traceInitialChunks(CallbackInfo ci) {
-		LoadTrace.event("server: vanilla initial chunks start");
-	}
-
 	@Inject(method = "prepareLevels", at = @At("TAIL"))
 	private void cubism$traceReady(CallbackInfo ci) {
 		LoadTrace.event("server: initial chunks done, server ready");
+	}
+
+	/**
+	 * Vanilla searches up to 2048 blocks from the origin for land, which leads into other face regions and the space
+	 * between wedges. Here the search stays near the center of the spawn face, away from the mountain rims of the
+	 * edges. The fitness is the vanilla one.
+	 */
+	@WrapOperation(
+		method = "setInitialSpawn",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Climate$Sampler;findSpawnPosition()Lnet/minecraft/core/BlockPos;")
+	)
+	private static BlockPos cubism$spawnOnTopFace(Climate.Sampler sampler, Operation<BlockPos> original, @Local(argsOnly = true) ServerLevel level) {
+		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null || sampler.spawnTarget().isEmpty()) {
+			return original.call(sampler);
+		}
+		// Past Huge, the search stays near the face center: a Planetary face has a billion candidate columns.
+		int limit = Math.min(layout.radius / 2, 1024);
+		int offset = layout.offsetX(CubeSettings.of(level.getChunkSource().getGenerator()).spawnFaceIndex());
+		int surface = layout.centerY + layout.radius;
+		BlockPos best = new BlockPos(offset, 0, 0);
+		long bestFitness = Long.MAX_VALUE;
+		for (int x = -limit; x <= limit; x += 16) {
+			for (int z = -limit; z <= limit; z += 16) {
+				Climate.TargetPoint point = sampler.sample(QuartPos.fromBlock(offset + x), QuartPos.fromBlock(surface), QuartPos.fromBlock(z));
+				Climate.TargetPoint surfacePoint = new Climate.TargetPoint(
+					point.temperature(), point.humidity(), point.continentalness(), point.erosion(), 0L, point.weirdness()
+				);
+				long fitness = Long.MAX_VALUE;
+				for (Climate.ParameterPoint target : sampler.spawnTarget()) {
+					fitness = Math.min(fitness, target.fitness(surfacePoint));
+				}
+				fitness = fitness * 2048L * 2048L + (long) x * x + (long) z * z;
+				if (fitness < bestFitness) {
+					bestFitness = fitness;
+					best = new BlockPos(offset + x, 0, z);
+				}
+			}
+		}
+		return best;
 	}
 
 	@Inject(method = "tickServer", at = @At("HEAD"))

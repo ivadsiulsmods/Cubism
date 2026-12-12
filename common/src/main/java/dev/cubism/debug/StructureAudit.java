@@ -76,7 +76,7 @@ public final class StructureAudit {
 		String key = structure + "|" + name(piece) + "|" + box.minX() + "," + box.minZ() + "," + box.maxX() + "," + box.maxZ() + "|" + clip;
 		Visits visits = VISITS.computeIfAbsent(key, k -> new Visits(structure, name(piece), piece.getBoundingBox(), clip, new LongOpenHashSet()));
 		synchronized (visits) {
-			visits.chunks().add(chunk.pack());
+			visits.chunks().add(chunk.toLong());
 		}
 	}
 
@@ -232,7 +232,7 @@ public final class StructureAudit {
 			synchronized (visits) {
 				for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
 					for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
-						if (!visits.chunks().contains(ChunkPos.pack(cx, cz)) && layout.inRegion(cx * 16 + 8, cz * 16 + 8)) {
+						if (!visits.chunks().contains(ChunkPos.asLong(cx, cz)) && layout.inRegion(cx * 16 + 8, cz * 16 + 8)) {
 							chunks.add(cx + "," + cz);
 						}
 					}

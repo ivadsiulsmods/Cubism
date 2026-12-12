@@ -150,7 +150,7 @@ public abstract class StructureMixin {
 					return cubism$audit(selected, shifted);
 				}
 				for (int steps = 1; steps <= StructureMargins.MAX_INWARD; steps++) {
-					ChunkPos moved = new ChunkPos(chunk.x() + dx * steps, chunk.z() + dz * steps);
+					ChunkPos moved = new ChunkPos(chunk.x + dx * steps, chunk.z + dz * steps);
 					int x = moved.getMinBlockX() - offset;
 					int z = moved.getMinBlockZ();
 					if (x >= layout.radius || x < -layout.radius || z >= layout.radius || z < -layout.radius) {
@@ -176,13 +176,13 @@ public abstract class StructureMixin {
 			// Vanilla can make a fortress without a blaze spawner room. A finite Nether cannot do without one, so the
 			// fortress is generated again from the seeds of nearby chunks, and moved back to the chunk of its placement.
 			for (int tries = 1; tries <= FORTRESS_TRIES; tries++) {
-				ChunkPos other = new ChunkPos(chunk.x() + tries, chunk.z());
+				ChunkPos other = new ChunkPos(chunk.x + tries, chunk.z);
 				StructureStart retry = original.call(
 					selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, templates, seed, other, references, heightAccessor, validBiome);
 				if (!retry.isValid()) {
 					continue;
 				}
-				retry.getPieces().forEach(piece -> piece.move(-16 * (other.x() - chunk.x()), 0, 0));
+				retry.getPieces().forEach(piece -> piece.move(-16 * (other.x - chunk.x), 0, 0));
 				StructureStart moved = new StructureStart(selected.value(), chunk, references, new PiecesContainer(retry.getPieces()));
 				if (StructureMargins.settle(layout, selected, moved) != null) {
 					return cubism$audit(selected, moved);
@@ -211,7 +211,7 @@ public abstract class StructureMixin {
 
 	private static StructureStart cubism$audit(Holder<Structure> structure, StructureStart result) {
 		if (StructureAudit.ENABLED) {
-			StructureAudit.start(structure.unwrapKey().map(key -> key.identifier().toString()).orElse("?"), !result.isValid());
+			StructureAudit.start(structure.unwrapKey().map(key -> key.location().toString()).orElse("?"), !result.isValid());
 		}
 		return result;
 	}

@@ -276,7 +276,7 @@ public class CustomizeCubismScreen extends Screen {
 			this.minecraft, this.structureCandidates.stream().flatMap(set -> set.unwrapKey().stream()).toList(), this.requiredStructures,
 			CustomizeCubismScreen::structureName, null, this::clearRates
 		));
-		this.structureList.setIds(key -> Component.literal(key.identifier().toString()));
+		this.structureList.setIds(key -> Component.literal(key.location().toString()));
 		this.structureList.addFixed(BuiltinStructureSets.STRONGHOLDS);
 		this.biomeList.setMarkAction(this::highlight);
 		this.structureList.setMarkAction(this::pin);
@@ -482,9 +482,9 @@ public class CustomizeCubismScreen extends Screen {
 	/** The filters and the climate on the screen, as a preset without a name. */
 	private Preset currentPreset() {
 		Set<ResourceLocation> biomes = new HashSet<>();
-		this.requiredBiomes.forEach(biome -> biome.unwrapKey().ifPresent(key -> biomes.add(key.identifier())));
+		this.requiredBiomes.forEach(biome -> biome.unwrapKey().ifPresent(key -> biomes.add(key.location())));
 		Set<ResourceLocation> structures = new HashSet<>();
-		this.requiredStructures.forEach(key -> structures.add(key.identifier()));
+		this.requiredStructures.forEach(key -> structures.add(key.location()));
 		return new Preset(
 			Component.empty(), Preset.SAVED_ICON, biomes, structures, this.settings.temperature(), this.settings.humidity(), this.settings.land(), this.settings.climate(), this.settings.faceBiomes()
 		);
@@ -497,13 +497,13 @@ public class CustomizeCubismScreen extends Screen {
 		this.editFace(null);
 		this.requiredBiomes.clear();
 		for (Holder<Biome> biome : this.biomeSource.possibleBiomes()) {
-			if (biome.unwrapKey().map(key -> preset.biomes.contains(key.identifier())).orElse(false)) {
+			if (biome.unwrapKey().map(key -> preset.biomes.contains(key.location())).orElse(false)) {
 				this.requiredBiomes.add(biome);
 			}
 		}
 		this.requiredStructures.clear();
 		for (Holder<StructureSet> set : this.structureCandidates) {
-			set.unwrapKey().filter(key -> preset.structures.contains(key.identifier())).ifPresent(this.requiredStructures::add);
+			set.unwrapKey().filter(key -> preset.structures.contains(key.location())).ifPresent(this.requiredStructures::add);
 		}
 		if (!this.requiredBiomes.isEmpty() || !this.requiredStructures.isEmpty()) {
 			this.startSearch();
@@ -1082,7 +1082,7 @@ public class CustomizeCubismScreen extends Screen {
 		Map<Direction, List<ResourceKey<Biome>>> faces = new EnumMap<>(Direction.class);
 		faces.putAll(this.settings.faceBiomes());
 		List<ResourceKey<Biome>> keys = this.editedBiomes.stream().flatMap(biome -> biome.unwrapKey().stream())
-			.sorted(Comparator.comparing(key -> key.identifier().toString())).toList();
+			.sorted(Comparator.comparing(key -> key.location().toString())).toList();
 		if (keys.isEmpty()) {
 			faces.remove(this.editedFace);
 		} else {
@@ -1118,12 +1118,12 @@ public class CustomizeCubismScreen extends Screen {
 	}
 
 	private static Component structureName(ResourceKey<StructureSet> key) {
-		String translationKey = "cubism.customize.structure." + key.identifier().getPath();
+		String translationKey = "cubism.customize.structure." + key.location().getPath();
 		if (Language.getInstance().has(translationKey)) {
 			return Component.translatable(translationKey);
 		}
 		StringBuilder name = new StringBuilder();
-		for (String word : key.identifier().getPath().split("_")) {
+		for (String word : key.location().getPath().split("_")) {
 			name.append(name.isEmpty() ? "" : " ").append(word.substring(0, 1).toUpperCase(Locale.ROOT)).append(word.substring(1));
 		}
 		return Component.literal(name.toString());

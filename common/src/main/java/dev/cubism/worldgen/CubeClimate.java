@@ -216,8 +216,8 @@ public final class CubeClimate {
 		OCEAN, DEEP_OCEAN, RIVER, BEACH, SHORE;
 
 		static @Nullable Water of(Holder<Biome> biome) {
-			String path = biome.unwrapKey().map(key -> key.identifier().getPath()).orElse("");
-			boolean vanilla = biome.unwrapKey().filter(key -> key.identifier().getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)).isPresent();
+			String path = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
+			boolean vanilla = biome.unwrapKey().filter(key -> key.location().getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)).isPresent();
 			if (biome.is(BiomeTags.IS_DEEP_OCEAN) || vanilla && path.startsWith("deep_") && path.endsWith("ocean")) {
 				return DEEP_OCEAN;
 			}

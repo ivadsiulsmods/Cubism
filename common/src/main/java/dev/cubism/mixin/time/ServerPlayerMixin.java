@@ -7,10 +7,7 @@ import dev.cubism.time.CubeTime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
-import net.minecraft.world.attribute.BedRule;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.AbstractBedBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
@@ -26,10 +23,8 @@ public abstract class ServerPlayerMixin {
 	}
 
 	@WrapMethod(method = "startSleepInBed")
-	private Either<Player.BedSleepingProblem, Unit> cubism$sleepAtLocalTime(
-		AbstractBedBlock bed, BlockState state, BedRule rule, BlockPos pos, Operation<Either<Player.BedSleepingProblem, Unit>> original
-	) {
+	private Either<Player.BedSleepingProblem, Unit> cubism$sleepAtLocalTime(BlockPos pos, Operation<Either<Player.BedSleepingProblem, Unit>> original) {
 		ServerPlayer player = (ServerPlayer) (Object) this;
-		return CubeTime.at(player.level(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, () -> original.call(bed, state, rule, pos));
+		return CubeTime.at(player.level(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, () -> original.call(pos));
 	}
 }

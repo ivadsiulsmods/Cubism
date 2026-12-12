@@ -47,7 +47,7 @@ public abstract class RandomSpreadStructurePlacementMixin {
 		for (int dx = -reach; dx <= reach; dx++) {
 			for (int dz = -reach; dz <= reach; dz++) {
 				ChunkPos chunk = placement.getPotentialStructureChunk(state.getLevelSeed(), (cellX + dx) * spacing, (cellZ + dz) * spacing);
-				if (chunk.x() == sourceX && chunk.z() == sourceZ) {
+				if (chunk.x == sourceX && chunk.z == sourceZ) {
 					return true;
 				}
 			}
