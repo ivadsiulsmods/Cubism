@@ -1,5 +1,5 @@
 plugins {
-	id 'net.neoforged.moddev'
+	id 'net.neoforged.moddev' version "${moddev_version}"
 }
 
 // NeoForge has no split between client and common code at build time, so both folders of common go into main.
@@ -7,12 +7,18 @@ sourceSets {
 	main {
 		java.srcDirs '../common/src/main/java', '../common/src/client/java'
 		resources.srcDirs '../common/src/main/resources', '../common/src/client/resources'
+		java.exclude 'dev/cubism/compat/*/**', 'dev/cubism/client/compat/*/**'
 	}
 }
 
 neoForge {
 	version = neoforge_version
 	accessTransformers.from(rootProject.file('common/src/main/resources/META-INF/accesstransformer.cfg'))
+
+	parchment {
+		minecraftVersion = parchment_minecraft_version
+		mappingsVersion = parchment_mappings_version
+	}
 
 	runs {
 		client {
@@ -24,7 +30,7 @@ neoForge {
 	}
 
 	mods {
-		"cubism" {
+		'cubism' {
 			sourceSet sourceSets.main
 		}
 	}
@@ -32,4 +38,8 @@ neoForge {
 
 dependencies {
 	compatMods.each { compileOnly "maven.modrinth:${it.id}:${it.version}" }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.compilerArgs += ['-Xmaxerrs', '100000']
 }

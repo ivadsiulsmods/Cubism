@@ -1,21 +1,9 @@
-plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
-	id 'net.neoforged.moddev' version "${moddev_version}" apply false
-}
-
-// The other mods that Cubism supports. Compiled against only: the mod works without them, and their mixins apply only
-// when they are loaded. client marks the mods that Fabric may load only on the client.
+// The mods that Cubism supports, compiled against only. The mod works without them, and their mixins apply only when
+// they are loaded.
 def compatMods = [
-	[id: 'sodium', version: sodium_version, client: true],
-	[id: 'iris', version: iris_version, client: true],
-	[id: 'voxy', version: voxy_version, client: true],
-	[id: 'voxy-worldgen', version: voxygen_version, client: false],
-	[id: 'lithostitched', version: lithostitched_version, client: false],
-	[id: 'chunky', version: chunky_version, client: false],
-	[id: 'entityculling', version: entityculling_version, client: true],
-	[id: 'xaeros-minimap', version: xaerominimap_version, client: true],
-	[id: 'flashback', version: flashback_version, client: true],
-	[id: 'sound-physics-remastered', version: soundphysics_version, client: true],
+	[id: 'create', version: create_version],
+	[id: 'sable', version: sable_version],
+	[id: 'create-aeronautics', version: aeronautics_version],
 ]
 
 subprojects {
@@ -28,71 +16,46 @@ subprojects {
 		exclusiveContent {
 			forRepository {
 				maven {
-					name = "Modrinth"
-					url = "https://api.modrinth.com/maven"
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
 				}
 			}
 			filter {
-				includeGroup "maven.modrinth"
+				includeGroup 'maven.modrinth'
 			}
-		}
-		maven {
-			name = 'Fabric'
-			url = 'https://maven.fabricmc.net/'
 		}
 	}
 
 	ext.compatMods = compatMods
 
-	tasks.withType(JavaCompile).configureEach {
-		it.options.release = 25
-	}
-
 	java {
-		sourceCompatibility = JavaVersion.VERSION_25
-		targetCompatibility = JavaVersion.VERSION_25
+		toolchain.languageVersion = JavaLanguageVersion.of(21)
+		withSourcesJar()
 	}
-}
-
-// What the Fabric and NeoForge jars share. The name of the project is the name of its loader.
-configure(subprojects.findAll { it.name != 'common' }) {
-	def loader = project.name
 
 	base {
 		archivesName = 'cubism'
 	}
 
-	// cubism-<version>-<loader>-<minecraft version>.jar, so the jars of every loader and Minecraft version can sit side
-	// by side.
 	tasks.withType(Jar).configureEach {
-		archiveVersion = "${project.version}-${loader}-${minecraft_version}"
+		archiveVersion = "${project.version}-neoforge-${minecraft_version}"
 	}
 
-	java {
-		withSourcesJar()
-	}
-
-	// The versions in fabric.mod.json and neoforge.mods.toml come from gradle.properties, so that a branch for another
-	// Minecraft version changes only that file.
-	def minecraft = minecraft_version.tokenize('.')
 	def metadata = [
 		version: project.version,
 		minecraft_version: minecraft_version,
-		next_minecraft_version: "${minecraft[0]}.${minecraft[1].toInteger() + 1}",
-		loader_version: loader_version,
-		fabric_api_version: fabric_api_version.takeWhile { it != '+' },
 		neoforge_version: neoforge_version,
 	]
 	processResources {
 		inputs.properties metadata
-		filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+		filesMatching('META-INF/neoforge.mods.toml') {
 			expand metadata
 		}
 	}
 
-	// Set cubism.deployDir.<loader> in ~/.gradle/gradle.properties to copy each build into the mods folder of a test
+	// Set cubism.deployDir.neoforge in ~/.gradle/gradle.properties to copy each build into the mods folder of a test
 	// instance.
-	def deployDir = providers.gradleProperty("cubism.deployDir.${loader}")
+	def deployDir = providers.gradleProperty('cubism.deployDir.neoforge')
 	if (deployDir.isPresent()) {
 		def deploy = tasks.register('deployToInstance', Copy) {
 			from(tasks.named('jar').flatMap { it.archiveFile })
