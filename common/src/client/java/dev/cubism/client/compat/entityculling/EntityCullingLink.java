@@ -1,8 +1,6 @@
 package dev.cubism.client.compat.entityculling;
 
-import dev.tr7zw.entityculling.EntityCullingModBase;
 import dev.tr7zw.entityculling.access.Cullable;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.entity.Entity;
 
 /** Calls into Entity Culling. Only reached when Entity Culling is installed. */
@@ -20,15 +18,8 @@ public final class EntityCullingLink {
 		cullable.setCulled(false);
 	}
 
-	/** Runs {@code extract} with no view check of Entity Culling, which it skips when it has no frustum. */
+	/** Runs {@code extract}; Entity Culling on 1.21.1 does not cache a frustum on the mod instance. */
 	public static void withoutFrustum(Runnable extract) {
-		EntityCullingModBase mod = EntityCullingModBase.instance;
-		Frustum frustum = mod.frustum;
-		mod.frustum = null;
-		try {
-			extract.run();
-		} finally {
-			mod.frustum = frustum;
-		}
+		extract.run();
 	}
 }

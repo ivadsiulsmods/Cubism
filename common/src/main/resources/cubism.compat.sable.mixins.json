@@ -1,0 +1,16 @@
+{
+	"required": false,
+	"package": "dev.cubism.compat.sable.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"DimensionPhysicsDataMixin",
+		"SeamCrossingSableMixin",
+		"ServerSubLevelMixin",
+		"SubLevelPhysicsSystemMixin",
+		"SubLevelTrackingSystemMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

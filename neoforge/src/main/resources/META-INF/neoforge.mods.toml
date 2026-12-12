@@ -27,10 +27,13 @@ config = "cubism.mixins.json"
 config = "cubism.client.mixins.json"
 
 [[mixins]]
-config = "cubism.client.compat.voicechat.mixins.json"
+config = "cubism.neoforge.mixins.json"
 
 [[mixins]]
-config = "cubism.compat.sound_physics_remastered.mixins.json"
+config = "cubism.compat.create.mixins.json"
+
+[[mixins]]
+config = "cubism.compat.sable.mixins.json"
 
 [[mixins]]
 config = "cubism.compat.chunky.mixins.json"
@@ -39,34 +42,16 @@ config = "cubism.compat.chunky.mixins.json"
 config = "cubism.compat.chunky.neoforge.mixins.json"
 
 [[mixins]]
-config = "cubism.compat.entityculling.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.flashback.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.iris.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.lambdabettergrass.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.lithostitched.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.server_replay.mixins.json"
-
-[[mixins]]
-config = "cubism.compat.sodium.mixins.json"
-
-[[mixins]]
 config = "cubism.compat.voicechat.mixins.json"
 
 [[mixins]]
-config = "cubism.compat.voxy.mixins.json"
+config = "cubism.client.compat.voicechat.mixins.json"
 
 [[mixins]]
-config = "cubism.compat.voxyworldgenv3.mixins.json"
+config = "cubism.compat.entityculling.mixins.json"
+
+[[mixins]]
+config = "cubism.compat.sound_physics_remastered.mixins.json"
 
 [[mixins]]
 config = "cubism.compat.xaerominimap.mixins.json"
@@ -75,7 +60,7 @@ config = "cubism.compat.xaerominimap.mixins.json"
 config = "cubism.compat.xaeroworldmap.mixins.json"
 
 [[mixins]]
-config = "cubism.neoforge.mixins.json"
+config = "cubism.compat.lithostitched.mixins.json"
 
 [[dependencies.cubism]]
 modId = "neoforge"
@@ -87,14 +72,46 @@ side = "BOTH"
 [[dependencies.cubism]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${minecraft_version},${next_minecraft_version})"
+versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.cubism]]
-modId = "iris"
+modId = "rocketnautics"
 type = "incompatible"
-versionRange = "(,1.12.0)"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
+reason = "Cubism does not work with Create Cosmonautics."
+
+[[dependencies.cubism]]
+modId = "sodium"
+type = "incompatible"
+versionRange = "[0,)"
 ordering = "NONE"
 side = "CLIENT"
-reason = "Cubism needs Iris 1.12 or later."
+reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
+
+[[dependencies.cubism]]
+modId = "embeddium"
+type = "incompatible"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
+
+[[dependencies.cubism]]
+modId = "iris"
+type = "incompatible"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
+
+[[dependencies.cubism]]
+modId = "oculus"
+type = "incompatible"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."

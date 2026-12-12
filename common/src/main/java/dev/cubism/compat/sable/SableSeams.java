@@ -1,0 +1,152 @@
+package dev.cubism.compat.sable;
+
+import dev.cubism.cube.SeamLayout;
+import dev.cubism.seam.SeamCrossing;
+import dev.cubism.seam.SeamInteraction;
+import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
+import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Seam crossing, tracking, space gravity and air pressure for Sable sub-levels (used by Create Aeronautics, Offroad and
+ * Simulated). Sub-level plots live far outside Cubism's face and space regions, and their physics bodies move through
+ * world storage coordinates like entities.
+ */
+public final class SableSeams {
+	private static final Vector3dc ZERO = new Vector3d();
+	private static final Map<PhysicsPipelineBody, Vec3> POSITIONS = Collections.synchronizedMap(new WeakHashMap<>());
+
+	private SableSeams() {}
+
+	/** True when {@code entity} sits inside Sable's off-world plot grid rather than on the cube planet. */
+	public static boolean inSubLevelPlot(Entity entity) {
+		SubLevelContainer container = SubLevelContainer.getContainer(entity.level());
+		return container != null && container.inBounds(entity.blockPosition());
+	}
+
+	/** Moves a sub-level position into the storage region of {@code player} so tracking distance works across seams. */
+	public static Vector3dc inPlayerRegion(ServerLevel level, Player player, Vector3dc pos) {
+		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null) {
+			return pos;
+		}
+		Vec3 moved = SeamInteraction.intoRegionOf(layout, new Vec3(pos.x(), pos.y(), pos.z()), player.getX(), player.getZ());
+		return moved.x == pos.x() && moved.y == pos.y() && moved.z == pos.z() ? pos : new Vector3d(moved.x, moved.y, moved.z);
+	}
+
+	/**
+	 * Moves a Sable physics body across a cube seam or into/out of space when its center passes the diagonal or space
+	 * boundary, rotating its pose and velocities by the same rigid motion as entities.
+	 */
+	public static void crossIfNeeded(
+		ServerLevel level, PhysicsPipeline pipeline, PhysicsPipelineBody body, Vector3d pos, Quaterniond rot
+	) {
+		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null) {
+			return;
+		}
+		int region = SeamInteraction.regionFace(layout, pos.x, pos.z);
+		if (region < 0) {
+			return;
+		}
+		int toFace = layout.spaceHandoff(region, pos.x, pos.y, pos.z, -1, 0.0);
+		if (toFace < 0 && region != SeamLayout.SPACE) {
+			int cross = layout.crossingFace(pos.x, pos.y, pos.z, SeamCrossing.MARGIN);
+			if (cross >= 0) {
+				toFace = layout.crossingTarget(region, cross, pos.x, pos.y, pos.z);
+			}
+		}
+		if (toFace < 0 || toFace == region) {
+			return;
+		}
+		int[] m = layout.motion(region, toFace);
+		double nx = m[0] * pos.x + m[1] * pos.y + m[2] * pos.z + m[9];
+		double ny = m[3] * pos.x + m[4] * pos.y + m[5] * pos.z + m[10];
+		double nz = m[6] * pos.x + m[7] * pos.y + m[8] * pos.z + m[11];
+		pos.set(nx, ny, nz);
+
+		Matrix3d mat = new Matrix3d(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+		Quaterniond turn = new Quaterniond().setFromNormalized(mat);
+		rot.premul(turn);
+
+		Vector3d linear = pipeline.getLinearVelocity(body, new Vector3d());
+		Vector3d angular = pipeline.getAngularVelocity(body, new Vector3d());
+		rotateInPlace(m, linear);
+		rotateInPlace(m, angular);
+
+		pipeline.teleport(body, pos, rot);
+		pipeline.resetVelocity(body);
+		pipeline.addLinearAndAngularVelocity(body, linear, angular);
+		pipeline.wakeUp(body);
+	}
+
+	public static void recordPosition(PhysicsPipelineBody body, Vector3dc pos) {
+		POSITIONS.put(body, new Vec3(pos.x(), pos.y(), pos.z()));
+	}
+
+	/**
+	 * Replaces Sable's constant downward gravity with Cubism's radial space pull while a sub-level is in the space
+	 * region, so airships float past the exosphere and fall toward the planet near it.
+	 */
+	public static void applySpaceGravity(ServerLevel level, PhysicsPipelineBody body, RigidBodyHandle handle, double dt) {
+		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null || !handle.isValid()) {
+			return;
+		}
+		Vec3 pos = POSITIONS.get(body);
+		if (pos == null || SeamInteraction.regionFace(layout, pos.x, pos.z) != SeamLayout.SPACE) {
+			return;
+		}
+		Vector3d baseGravity = DimensionPhysicsData.getGravity(level);
+		double strength = baseGravity.length();
+		if (strength < 1.0E-6) {
+			return;
+		}
+		Vec3 cubePos = layout.cubeOffset(SeamLayout.SPACE, pos.x, pos.y, pos.z);
+		Vec3 pull = layout.gravity.spacePull(cubePos.x, cubePos.y, cubePos.z);
+		Vec3 target = pull == null ? Vec3.ZERO : pull.scale(strength);
+		Vector3d delta = new Vector3d(
+			(target.x - baseGravity.x) * dt,
+			(target.y - baseGravity.y) * dt,
+			(target.z - baseGravity.z) * dt
+		);
+		handle.addLinearAndAngularVelocity(delta, ZERO);
+	}
+
+	/**
+	 * Maps a space-region position to its radial altitude above the cube surface so Sable's air-pressure curve does not
+	 * treat negative cube Y below the bottom face as underground air.
+	 */
+	public static Vector3dc spaceAltitude(Level level, Vector3dc pos) {
+		SeamLayout layout = SeamLayout.of(level);
+		if (layout == null || !layout.inSpace(Mth.floor(pos.x()), Mth.floor(pos.z()))) {
+			return pos;
+		}
+		Vec3 cubePos = layout.cubeOffset(SeamLayout.SPACE, pos.x(), pos.y(), pos.z());
+		double radial = Math.max(Math.abs(cubePos.x), Math.max(Math.abs(cubePos.y), Math.abs(cubePos.z)));
+		return new Vector3d(pos.x(), layout.surfaceY + radial - layout.radius, pos.z());
+	}
+
+	private static void rotateInPlace(int[] m, Vector3d v) {
+		double x = m[0] * v.x + m[1] * v.y + m[2] * v.z;
+		double y = m[3] * v.x + m[4] * v.y + m[5] * v.z;
+		double z = m[6] * v.x + m[7] * v.y + m[8] * v.z;
+		v.set(x, y, z);
+	}
+}

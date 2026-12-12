@@ -4,6 +4,13 @@ def compatMods = [
 	[id: 'create', version: create_version],
 	[id: 'sable', version: sable_version],
 	[id: 'create-aeronautics', version: aeronautics_version],
+	[id: 'chunky', version: chunky_version],
+	[id: 'simple-voice-chat', version: voicechat_version],
+	[id: 'entityculling', version: entityculling_version],
+	[id: 'sound-physics-remastered', version: sound_physics_version],
+	[id: 'xaeros-minimap', version: xaeros_minimap_version],
+	[id: 'xaeros-world-map', version: xaeros_world_map_version],
+	[id: 'lithostitched', version: lithostitched_version],
 ]
 
 subprojects {

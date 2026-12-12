@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.worldgen.structure.WholeRooms;
-import dev.worldgen.lithostitched.impl.worldgen.structure.BoxOctree;
+import dev.worldgen.lithostitched.worldgen.structure.BoxOctree;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
@@ -24,7 +24,7 @@ import java.util.List;
  * CTOV changes the villages through it. The copy takes the same rule as the vanilla placer, see
  * {@link dev.cubism.mixin.structure.JigsawPlacerMixin}: without it, houses were cut at an edge.
  */
-@Mixin(targets = "dev.worldgen.lithostitched.impl.worldgen.structure.AlternateJigsawGenerator$StructurePoolGenerator", remap = false)
+@Mixin(targets = "dev.worldgen.lithostitched.worldgen.structure.AlternateJigsawGenerator$StructurePoolGenerator", remap = false)
 public abstract class StructurePoolGeneratorMixin {
 	@Shadow
 	@Final
@@ -36,7 +36,7 @@ public abstract class StructurePoolGeneratorMixin {
 
 	@WrapOperation(
 		method = "findValidChildPiece",
-		at = @At(value = "INVOKE", target = "Ldev/worldgen/lithostitched/impl/worldgen/structure/BoxOctree;withinBoundsButNotIntersectingChildren(Lnet/minecraft/world/phys/AABB;)Z")
+		at = @At(value = "INVOKE", target = "Ldev/worldgen/lithostitched/worldgen/structure/BoxOctree;withinBoundsButNotIntersectingChildren(Lnet/minecraft/world/phys/AABB;)Z")
 	)
 	private boolean cubism$refuseSplitPiece(
 		BoxOctree octree, AABB box, Operation<Boolean> original,

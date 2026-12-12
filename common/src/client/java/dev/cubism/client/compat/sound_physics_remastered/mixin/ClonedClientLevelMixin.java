@@ -45,11 +45,11 @@ public abstract class ClonedClientLevelMixin {
 		LongOpenHashSet neighbors = new LongOpenHashSet();
 		layout.collectNeighborChunks(origin.getX(), origin.getY(), origin.getZ(), range, neighbors);
 		for (LongIterator iterator = neighbors.iterator(); iterator.hasNext(); ) {
-			ChunkPos pos = ChunkPos.unpack(iterator.nextLong());
+			ChunkPos pos = new ChunkPos(iterator.nextLong());
 			if (this.clonedLevelChunks.containsKey(pos)) {
 				continue;
 			}
-			LevelChunk chunk = level.getChunkSource().getChunk(pos.x(), pos.z(), false);
+			LevelChunk chunk = level.getChunkSource().getChunk(pos.x, pos.z, false);
 			if (chunk != null) {
 				this.clonedLevelChunks.put(pos, new ClonedLevelChunk(level, pos, chunk.getSections()));
 			}
@@ -76,7 +76,7 @@ public abstract class ClonedClientLevelMixin {
 	@Unique
 	private BlockState cubism$stored(BlockPos pos) {
 		ClonedClientLevel self = (ClonedClientLevel) (Object) this;
-		ClonedLevelChunk chunk = self.isOutsideBuildHeight(pos) ? null : this.clonedLevelChunks.get(ChunkPos.containing(pos));
+		ClonedLevelChunk chunk = self.isOutsideBuildHeight(pos) ? null : this.clonedLevelChunks.get(new ChunkPos(pos));
 		return chunk == null ? Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(pos);
 	}
 }

@@ -13,15 +13,17 @@ Check out our [wiki](https://github.com/CoolpickB/Cubism/wiki)!
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.20.1 or later with Fabric API, or NeoForge 26.3.0.119 or later
-- Java 25
+- Minecraft 1.21.1
+- NeoForge 21.1.268 or later
+- Java 21
 
 To play, select the **Cubism** world type when you create a world. The mod must be on the server and on each client.
 
 ## Mod support
 
-Cubism works with Sodium, Iris, Voxy, Lithium, Chunky and more. The [Mod Support](https://github.com/CoolpickB/Cubism/wiki/Mod-Support) page of the wiki lists each mod and its limits.
+This version includes compatibility for Create 6.0.10, Create Aeronautics 1.3.3 with Sable 2.0.6, Chunky, Simple Voice Chat, Entity Culling, Sound Physics Remastered, Xaero's Minimap, Xaero's World Map, and Lithostitched. Cubism does not work with Create Cosmonautics, Sodium, Embeddium, Iris or Oculus, and NeoForge refuses to start with them.
+
+In this version, every face uses the light of the face you stand on, and the clouds are hidden while you are on the cube.
 
 If you find a problem with another mod, open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -41,16 +43,15 @@ To write the load timeline on a dedicated server, start the server with `-Dcubis
 
 ## Build
 
-1. Install Java 25.
+1. Install Java 21.
 2. Clone this repository.
 3. Run `./gradlew build`.
 
-The Fabric jar is in `fabric/build/libs` and the NeoForge jar is in `neoforge/build/libs`.
+The jar is in `neoforge/build/libs`.
 
-To copy each build into the mods folder of a test instance, add these lines to `~/.gradle/gradle.properties`. You can leave out the line for a loader you don't test.
+To copy each build into the mods folder of a test instance, add this line to `~/.gradle/gradle.properties`.
 
 ```properties
-cubism.deployDir.fabric=/path/to/fabric/instance/mods
 cubism.deployDir.neoforge=/path/to/neoforge/instance/mods
 ```
 
