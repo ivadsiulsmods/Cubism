@@ -1,21 +1,20 @@
 package dev.cubism.client.mixin.render;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.cubism.client.render.FaceLightmaps;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.cubism.client.render.SeamRenderer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
-	/** A block entity takes the lightmap of its face, see {@link FaceLightmaps#tag}. */
-	// NeoForge moves the code into an overload with a frustum. Both overloads tag the light when the old one forwards, which gives the same bits.
-	@ModifyReturnValue(method = "tryExtractRenderState*", at = @At("RETURN"))
-	private <S extends BlockEntityRenderState> S cubism$faceLight(S state) {
-		if (state != null) {
-			state.lightCoords = FaceLightmaps.tag(state.lightCoords, state.blockPos.getX() + 0.5, state.blockPos.getY() + 0.5, state.blockPos.getZ() + 0.5);
-		}
-		return state;
+	/** A block entity of another face is culled by its distance to the camera in the frame of that face. */
+	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getPosition()Lnet/minecraft/world/phys/Vec3;"))
+	private Vec3 cubism$cameraInFace(Camera camera, Operation<Vec3> original) {
+		Vec3 inFace = SeamRenderer.blockEntityCamera();
+		return inFace != null ? inFace : original.call(camera);
 	}
 }

@@ -1,13 +1,12 @@
 package dev.cubism.client.gui;
 
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -65,9 +64,9 @@ final class BlockPickerScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
-		graphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		super.render(graphics, mouseX, mouseY, a);
+		graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
 	}
 
 	private void pick() {
@@ -80,14 +79,14 @@ final class BlockPickerScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(this.parent);
+		this.minecraft.setScreen(this.parent);
 	}
 
 	/** A list row with an item in a slot and a name beside it, as the vanilla Superflat screens draw them. */
-	static void drawRow(GuiGraphicsExtractor graphics, Font font, int x, int y, ItemStack icon, Component name) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x + 1, y + 1, 18, 18);
-		graphics.fakeItem(icon, x + 2, y + 2);
-		graphics.text(font, name, x + 23, y + 6, 0xFFFFFFFF);
+	static void drawRow(GuiGraphics graphics, Font font, int x, int y, ItemStack icon, Component name) {
+		graphics.blitSprite(SLOT_SPRITE, x + 1, y + 1, 18, 18);
+		graphics.renderFakeItem(icon, x + 2, y + 2);
+		graphics.drawString(font, name, x + 23, y + 6, 0xFFFFFFFF);
 	}
 
 	/** The name of a block, with air shown as hollow. */
@@ -128,7 +127,7 @@ final class BlockPickerScreen extends Screen {
 			}
 			this.setSelected(selected);
 			if (selected != null) {
-				this.scrollToEntry(selected);
+				this.ensureVisible(selected);
 			}
 		}
 
@@ -140,22 +139,24 @@ final class BlockPickerScreen extends Screen {
 
 		final class Row extends ObjectSelectionList.Entry<Row> {
 			private final Block block;
+			private long lastClickTime;
 
 			Row(Block block) {
 				this.block = block;
 			}
 
 			@Override
-			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
-				drawRow(graphics, BlockPickerScreen.this.font, this.getContentX(), this.getContentY(), icon(this.block), name(this.block));
+			public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float a) {
+				drawRow(graphics, BlockPickerScreen.this.font, left, top, icon(this.block), name(this.block));
 			}
 
 			@Override
-			public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
 				BlockList.this.setSelected(this);
-				if (doubleClick) {
+				if (Util.getMillis() - this.lastClickTime < 250L) {
 					BlockPickerScreen.this.pick();
 				}
+				this.lastClickTime = Util.getMillis();
 				return true;
 			}
 

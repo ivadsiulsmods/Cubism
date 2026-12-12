@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.level.biome.Biome;
 
 import java.awt.Color;
@@ -48,10 +48,10 @@ final class BiomeColors {
 		String id = biome.getRegisteredName();
 		Integer color = COLORS.get(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id);
 		if (color != null) {
-			return ARGB.opaque(color);
+			return FastColor.ARGB32.opaque(color);
 		}
 		int hash = id.hashCode();
-		return ARGB.opaque(Color.HSBtoRGB((hash & 0xFFFF) / 65536.0F, 0.5F, 0.6F + (hash >>> 16 & 0xFF) / 640.0F));
+		return FastColor.ARGB32.opaque(Color.HSBtoRGB((hash & 0xFFFF) / 65536.0F, 0.5F, 0.6F + (hash >>> 16 & 0xFF) / 640.0F));
 	}
 
 	static Component name(Holder<Biome> biome) {

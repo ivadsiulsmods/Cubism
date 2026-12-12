@@ -23,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.AxisAngle4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Final;
@@ -32,9 +31,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * An entity that crosses a seam moves to another face region and its view turns with the face motion. The camera
@@ -58,35 +55,17 @@ public abstract class CameraMixin {
 	/** A seam crossing moves the entity less than this far from where the face motion puts it, in blocks. */
 	@Unique private static final double SEAM_TURN_MAX_JUMP = 8.0;
 
-	@Shadow @Final private static Vector3fc UP;
+	@Shadow @Final private static Vector3f UP;
 
 	@Shadow private Entity entity;
 	@Shadow private float eyeHeight;
 	@Shadow private float eyeHeightOld;
+	@Shadow private float partialTickTime;
 	@Shadow @Final private Quaternionf rotation;
 	@Shadow @Final private Vector3f forwards;
 	@Shadow @Final private Vector3f up;
 
 	@Shadow protected abstract void setPosition(double x, double y, double z);
-
-	/**
-	 * The probe gives the sky color, the sun angle and the lightmap the local time at the point it samples. It samples
-	 * the point the sky of the cube reads, or the shader pack mixes two local times near an edge.
-	 */
-	@ModifyArg(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/attribute/EnvironmentAttributeProbe;tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;)V"), index = 1)
-	private Vec3 cubism$probeAtTimeFocus(Vec3 position) {
-		SeamLayout layout = SeamLayout.of(this.entity.level());
-		return layout == null ? position : layout.ownerStorage(CubeFlight.timeFocus(this.entity, 1.0F));
-	}
-
-	/** The extractor of the lightmap reads the probe of the camera. For the lightmap of a face it gets the probe of that face. */
-	@Inject(method = "attributeProbe", at = @At("RETURN"), cancellable = true)
-	private void cubism$faceProbe(CallbackInfoReturnable<net.minecraft.world.attribute.EnvironmentAttributeProbe> cir) {
-		var probe = dev.cubism.client.render.FaceLightmaps.probeOverride();
-		if (probe != null) {
-			cir.setReturnValue(probe);
-		}
-	}
 
 	@Unique private Entity cubism$lastEntity;
 	@Unique private final Quaternionf cubism$correction = new Quaternionf();
@@ -117,8 +96,9 @@ public abstract class CameraMixin {
 	@Unique private boolean cubism$eyeFull = true;
 	@Unique private static final double EYE_EASE_OUT = 0.15;
 
-	@Inject(method = "alignWithEntity", at = @At("HEAD"))
-	private void cubism$updateFrameRotation(float partialTicks, CallbackInfo ci) {
+	@Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FFF)V", ordinal = 0))
+	private void cubism$updateFrameRotation(CallbackInfo ci) {
+		float partialTicks = this.partialTickTime;
 		float now = this.entity.tickCount + partialTicks;
 		this.cubism$viewBefore = this.cubism$lastView;
 		this.cubism$lastView = this.cubism$view;
@@ -331,8 +311,9 @@ public abstract class CameraMixin {
 		}
 	}
 
-	@Inject(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
-	private void cubism$placeEyeInFrame(float partialTicks, CallbackInfo ci) {
+	@Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
+	private void cubism$placeEyeInFrame(CallbackInfo ci) {
+		float partialTicks = this.partialTickTime;
 		Vec3 feet = this.entity.getPosition(partialTicks);
 		Vec3 seat = this.entity instanceof LocalPlayer player ? CubeFlight.seatShift(player, partialTicks) : null;
 		this.cubism$placeEye(partialTicks, seat == null ? feet : feet.add(seat));

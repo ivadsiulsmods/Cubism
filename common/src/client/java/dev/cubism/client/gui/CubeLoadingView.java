@@ -6,14 +6,13 @@ import dev.cubism.worldgen.CubePregen;
 import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.cube.SeamLayout;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.Util;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -69,7 +68,7 @@ public final class CubeLoadingView {
 	}
 
 	/** Draws the view centered on the point, at most {@code maxHalfHeight} pixels above and below it. Returns the half height. */
-	public static int draw(GuiGraphicsExtractor graphics, CubePregen.Progress progress, int xCenter, int yCenter, int maxHalfHeight) {
+	public static int draw(GuiGraphics graphics,CubePregen.Progress progress, int xCenter, int yCenter, int maxHalfHeight) {
 		int d = progress.layout.radius / 8;
 		float h = d / 2.0F;
 		if (cachedFor != progress) {
@@ -94,18 +93,18 @@ public final class CubeLoadingView {
 			if (m.m00() * m.m11() - m.m10() * m.m01() <= 0.0F) {
 				continue;
 			}
-			graphics.pose().pushMatrix();
-			graphics.pose().mul(new Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
+			graphics.pose().pushPose();
+			graphics.pose().mulPose(new Matrix4f(m.m00(), m.m01(), 0.0F, 0.0F, m.m10(), m.m11(), 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, m.m30(), m.m31(), 0.0F, 1.0F));
 			int[] table = cells[f];
 			for (int s = 0; s < d; s++) {
 				for (int t = 0; t < d; t++) {
 					int at = (s * d + t) * 3;
 					if (table[at] >= 0) {
-						graphics.fill(s, t, s + 1, t + 1, ARGB.opaque(colors.getInt(progress.get(table[at], table[at + 1], table[at + 2]))));
+						graphics.fill(s, t, s + 1, t + 1, FastColor.ARGB32.opaque(colors.getInt(progress.get(table[at], table[at + 1], table[at + 2]))));
 					}
 				}
 			}
-			graphics.pose().popMatrix();
+			graphics.pose().popPose();
 		}
 		return Math.round(halfHeight * scale);
 	}
@@ -321,7 +320,7 @@ public final class CubeLoadingView {
 
 	/** Face region and column offsets, as {@link CubePregen.Progress#get} takes them, of a cube surface point. */
 	private static void column(SeamLayout layout, Vec3i cube, Vec3i normal, int[] out) {
-		int face = Arrays.asList(SeamLayout.FACES).indexOf(Direction.getNearest(normal.getX(), normal.getY(), normal.getZ(), null));
+		int face = Arrays.asList(SeamLayout.FACES).indexOf(Direction.getNearest(normal.getX(), normal.getY(), normal.getZ()));
 		int[] storage = new int[3];
 		layout.toStorage(face, cube.getX(), cube.getY() + layout.centerY, cube.getZ(), storage);
 		out[0] = face;

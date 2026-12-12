@@ -1,33 +1,28 @@
 package dev.cubism.client.render;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.device.GpuDevice;
-import net.minecraft.client.renderer.BindGroupLayouts;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.cubism.time.CubeTime;
 import dev.cubism.time.CubeTimeLevel;
 import dev.cubism.cube.SeamLayout;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.CubicSampler;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -39,7 +34,7 @@ import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
 import org.jetbrains.annotations.Nullable;
-import java.util.Optional;
+import org.lwjgl.opengl.GL11;
 
 /**
  * The air of the cube: a shell around the rounded cube, thick at the ground and thin at the build limit. The shader
@@ -56,58 +51,13 @@ import java.util.Optional;
 public final class CubeSky {
 	private static final int TABLE_SIZE = 96;
 
-	private static final RenderPipeline.Snippet SNIPPET = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-		.withVertexShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air"))
-		.withFragmentShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air"))
-		.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-		.withVertexBinding(0, DefaultVertexFormat.POSITION)
-		.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-		.withCull(false)
-		.buildSnippet();
-	/** Black space under the stars. */
-	private static final RenderPipeline SPACE = RenderPipelines.register(
-		RenderPipeline.builder(SNIPPET)
-			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/space"))
-			.withShaderDefine("SPACE")
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.build()
-	);
-	/** The air over the stars. Its alpha is how much of the starlight the air hides. */
-	private static final RenderPipeline AIR = RenderPipelines.register(
-		RenderPipeline.builder(SNIPPET)
-			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air"))
-			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
-			.build()
-	);
-	
-	private static final RenderPipeline AIR_OFFSCREEN = RenderPipelines.register(
-		RenderPipeline.builder(SNIPPET)
-			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air_offscreen"))
-			.withShaderDefine("OFFSCREEN")
-			.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL))
-			.build()
-	);
-	private static final RenderPipeline AIR_BLIT = RenderPipelines.register(
-		RenderPipeline.builder()
-			.withLocation(ResourceLocation.fromNamespaceAndPath("cubism", "pipeline/air_blit"))
-			.withVertexShader(ResourceLocation.withDefaultNamespace("core/screenquad"))
-			.withFragmentShader(ResourceLocation.fromNamespaceAndPath("cubism", "core/air_blit"))
-			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
-			.withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
-			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-			.withCull(false)
-			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
-			.build()
-	);
-	private static final Vector4f ZERO_CLEAR = new Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
+	private static final ResourceLocation SUN_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/sun.png");
+	private static final ResourceLocation MOON_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
 
-	private static @Nullable GpuBuffer box;
+	/** The air shader, which also draws black space under the stars. Set when the shaders load. */
+	private static @Nullable ShaderInstance airShader;
+	private static @Nullable VertexBuffer box;
 	private static @Nullable DynamicTexture table;
-	private static @Nullable GpuTexture airTarget;
-	private static @Nullable GpuTextureView airTargetView;
-	private static int airTargetWidth;
-	private static int airTargetHeight;
-	private static boolean airReady;
 	// The colors of the table change at most once a tick. 96 times 4 attribute samples each frame were 7% of the
 	// render thread (#19).
 	private static long tableTick = Long.MIN_VALUE;
@@ -343,9 +293,6 @@ public final class CubeSky {
 		return centerY;
 	}
 
-	/** Loads the class, so that the pipelines are registered before the shaders compile. */
-	public static void init() {}
-
 	public static boolean active() {
 		return active;
 	}
@@ -384,25 +331,25 @@ public final class CubeSky {
 			// The middle of the texel, where the linear filter of the shaders gives it in full. From its start, a reading of
 			// the table lagged vanilla by half a texel, which is not the same at the mirrored times of the dawn and the dusk.
 			long sampleTicks = (2L * i + 1) * CubeTime.DAY_TICKS / (2 * TABLE_SIZE);
-			Vector3fc sky = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.SKY_COLOR, sample, null));
-			Vector3fc fog = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.FOG_COLOR, sample, null));
-			float stars = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, sample, null));
-			Vector4fc glow = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, sample, null));
+			Vector3fc sky = time.sampleAt(sampleTicks, () -> skyColor(level, sample));
+			Vector3fc fog = time.sampleAt(sampleTicks, () -> fogColor(level, sample));
+			float stars = time.sampleAt(sampleTicks, () -> starBrightness(level));
+			Vector4fc glow = time.sampleAt(sampleTicks, () -> glow(level));
 			if (orbit > 0.0F) {
 				// The colors of a biome belong to the ground under the camera. The planet seen from afar has one set, read
 				// at the same place whatever the camera is over, or the whole sky changes where the camera crosses a biome.
-				Vector3fc planetSky = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.SKY_COLOR, planet, null));
-				Vector3fc planetFog = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.FOG_COLOR, planet, null));
-				float planetStars = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, planet, null));
-				Vector4fc planetGlow = time.sampleAt(sampleTicks, () -> level.environmentAttributes().getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, planet, null));
+				Vector3fc planetSky = time.sampleAt(sampleTicks, () -> skyColor(level, planet));
+				Vector3fc planetFog = time.sampleAt(sampleTicks, () -> fogColor(level, planet));
+				float planetStars = time.sampleAt(sampleTicks, () -> starBrightness(level));
+				Vector4fc planetGlow = time.sampleAt(sampleTicks, () -> glow(level));
 				sky = new Vector3f(sky).lerp(planetSky, orbit);
 				fog = new Vector3f(fog).lerp(planetFog, orbit);
 				stars = Mth.lerp(orbit, stars, planetStars);
 				glow = new org.joml.Vector4f(glow).lerp(planetGlow, orbit);
 			}
-			texture.getPixels().setPixel(i, 0, ARGB.colorFromFloat(stars, sky.x(), sky.y(), sky.z()));
-			texture.getPixels().setPixel(i, 1, ARGB.colorFromFloat(1.0F, fog.x(), fog.y(), fog.z()));
-			texture.getPixels().setPixel(i, 2, ARGB.colorFromFloat(glow.w(), glow.x(), glow.y(), glow.z()));
+			texture.getPixels().setPixelRGBA(i, 0, abgr(stars, sky.x(), sky.y(), sky.z()));
+			texture.getPixels().setPixelRGBA(i, 1, abgr(1.0F, fog.x(), fog.y(), fog.z()));
+			texture.getPixels().setPixelRGBA(i, 2, abgr(glow.w(), glow.x(), glow.y(), glow.z()));
 			maxStars = Math.max(maxStars, stars);
 			float brightest = Math.max(sky.x(), Math.max(sky.y(), sky.z()));
 			if (brightest > maxSky) {
@@ -432,7 +379,11 @@ public final class CubeSky {
 		Vec3 planet = new Vec3(layout.offsetX(0) + 0.5, layout.centerY + layout.radius, 0.5);
 		DynamicTexture texture = table;
 		if (texture == null) {
-			texture = new DynamicTexture(() -> "Cube sky colors", TABLE_SIZE, 3, false);
+			texture = new DynamicTexture(TABLE_SIZE, 3, false);
+			// The shader reads the table along the day, which wraps at midnight.
+			texture.setFilter(true, false);
+			texture.bind();
+			GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
 			table = texture;
 		}
 		if (level.getGameTime() != tableTick || orbit != tableOrbit || level != tableLevel) {
@@ -442,7 +393,7 @@ public final class CubeSky {
 			fillTable(level, time, texture, sample, planet);
 		}
 		radius = layout.radius;
-		// LevelExtractorMixin has set the surface up and the frame of the camera this frame.
+		// LevelRendererMixin has set the surface up and the frame of the camera this frame.
 		TILT.rotation(new Quaternionf().rotationTo(SURFACE_UP, new Vector3f(0.0F, 1.0F, 0.0F)));
 		core = layout.radius - CubeTime.EDGE_BLEND;
 		centerY = layout.centerY;
@@ -456,7 +407,7 @@ public final class CubeSky {
 		// How high the camera is over the rounded cube, from cloud height to well past the top of the air.
 		double over = Math.sqrt(sq(cubeX - Math.clamp(cubeX, -core, core)) + sq(cubeY - Math.clamp(cubeY, -core, core))
 			+ sq(cubeZ - Math.clamp(cubeZ, -core, core))) - CubeTime.EDGE_BLEND - ORBIT_START;
-		orbit = Mth.smoothstep(Mth.clamp((float) (over / ORBIT_SPAN), 0.0F, 1.0F));
+		orbit = (float) Mth.smoothstep(Mth.clamp(over / ORBIT_SPAN, 0.0, 1.0));
 		double aboveAir = over + ORBIT_START - (layout.stratosphereTop() - layout.radius);
 		// Near an edge an entity moves to space by its side distance, before it is over the stratosphere.
 		double ax = Math.abs(cubeX);
@@ -464,156 +415,221 @@ public final class CubeSky {
 		double az = Math.abs(cubeZ);
 		double side = Math.max(Math.min(ax, ay), Math.min(Math.max(ax, ay), az));
 		double toSide = side - layout.sideSpaceLevel() + 4.0 + FOG_CLEAR_SPAN;
-		fogClear = Mth.smoothstep(Mth.clamp((float) (Math.max(aboveAir, toSide) / FOG_CLEAR_SPAN), 0.0F, 1.0F));
+		fogClear = (float) Mth.smoothstep(Mth.clamp(Math.max(aboveAir, toSide) / FOG_CLEAR_SPAN, 0.0, 1.0));
 		double[] sun = CubeTime.sunDirection(ticks);
 		SUN.set(sun[0], sun[1], sun[2]);
 
-		Vector3fc cameraSky = level.environmentAttributes().getValue(EnvironmentAttributes.SKY_COLOR, sample, null);
+		Vector3fc cameraSky = skyColor(level, sample);
 		float daylight = Math.max(cameraSky.x(), Math.max(cameraSky.y(), cameraSky.z())) / daySkyMax;
-		planetSkyEnd = level.environmentAttributes().getValue(EnvironmentAttributes.SKY_FOG_END_DISTANCE, new Vec3(layout.offsetX(0) + 0.5, layout.centerY + layout.radius, 0.5), null);
+		planetSkyEnd = Minecraft.getInstance().gameRenderer.getRenderDistance();
 		// From orbit the moon is lit by the sun whatever the local time under the camera is.
 		moonBrightness = Mth.lerp(orbit, 1.0F - 0.85F * Mth.clamp(daylight, 0.0F, 1.0F), 1.0F);
 	}
 
-	/** Draws black space, for the stars that the caller draws next. */
-	public static void renderSpace(RenderPass renderPass) {
-		draw(renderPass, SPACE, "Cube space");
+	/** The sky color of vanilla at a position, with the weather. */
+	private static Vector3fc skyColor(ClientLevel level, Vec3 pos) {
+		Vec3 sky = level.getSkyColor(pos, 1.0F);
+		return new Vector3f((float) sky.x, (float) sky.y, (float) sky.z);
 	}
 
-	public static void renderAirOffscreen(int fullWidth, int fullHeight) {
-		airReady = false;
-		if (!active || table == null || fullWidth <= 0 || fullHeight <= 0) {
-			return;
-		}
-		int scale = orbit > 0.1F ? 2 : 4;
-		int w = Math.max(1, (fullWidth + scale - 1) / scale);
-		int h = Math.max(1, (fullHeight + scale - 1) / scale);
-		if (airTarget == null || airTarget.isClosed() || airTargetWidth != w || airTargetHeight != h) {
-			closeOffscreenAir();
-			GpuDevice device = RenderSystem.getDevice();
-			airTarget = device.createTexture(
-				"Cube air lowres",
-				GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING,
-				GpuFormat.RGBA16_FLOAT,
-				w, h, 1, 1
-			);
-			airTargetView = device.createTextureView(airTarget);
-			airTargetWidth = w;
-			airTargetHeight = h;
-		}
-		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-		try (RenderPass pass = encoder.createRenderPass(() -> "Cube air lowres", airTargetView, Optional.of(ZERO_CLEAR))) {
-			draw(pass, AIR_OFFSCREEN, "Cube air offscreen");
-		}
-		airReady = true;
-	}
-
-
-	public static void clearOffscreenAir() {
-		airReady = false;
-	}
-
-	public static void closeOffscreenAir() {
-		airReady = false;
-		if (airTargetView != null) {
-			airTargetView.close();
-			airTargetView = null;
-		}
-		if (airTarget != null) {
-			airTarget.close();
-			airTarget = null;
-		}
-		airTargetWidth = 0;
-		airTargetHeight = 0;
-	}
-
-	/** Draws the air over the space and stars. */
-	public static void renderAir(RenderPass renderPass) {
-		if (airReady && airTargetView != null) {
-			airReady = false;
-			renderPass.pushDebugGroup(() -> "Cube air blit");
-			renderPass.setPipeline(RenderSystem.getCompiledPipeline(AIR_BLIT));
-			RenderSystem.bindDefaultUniforms(renderPass);
-			renderPass.setUniform("InSampler", airTargetView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-			renderPass.draw(3, 1, 0, 0);
-			renderPass.popDebugGroup();
-			return;
-		}
-		draw(renderPass, AIR, "Cube air");
-	}
-
-	/** Draws the coarse planet over the stars, when the camera is in orbit, into a color buffer of {@code format}. */
-	public static void renderPlanet(RenderPass renderPass, GpuFormat format) {
-		GpuBuffer vertices = orbit > 0.0F ? PlanetView.mesh() : null;
-		if (vertices == null) {
-			return;
-		}
-		var transforms = RenderSystem.getDynamicUniforms().writeTransform(
-			RenderSystem.getModelViewMatrixCopy(), new Vector4f(radius, starMax, orbit, planetSkyEnd), SUN, FRAME
+	/** The fog color of vanilla at a position, with the weather, before the tints that depend on the view. */
+	private static Vector3fc fogColor(ClientLevel level, Vec3 pos) {
+		float sunHeight = Mth.clamp(Mth.cos(level.getTimeOfDay(1.0F) * Mth.TWO_PI) * 2.0F + 0.5F, 0.0F, 1.0F);
+		Vec3 fog = CubicSampler.gaussianSampleVec3(
+			pos.subtract(2.0, 2.0, 2.0).scale(0.25),
+			(x, y, z) -> level.effects().getBrightnessDependentFogColor(Vec3.fromRGB24(level.getBiomeManager().getNoiseBiomeAtQuart(x, y, z).value().getFogColor()), sunHeight)
 		);
-		renderPass.pushDebugGroup(() -> "Cube planet");
-		RenderPipeline[] pipelines = PlanetView.pipelines(format);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[0]));
-		RenderSystem.bindDefaultUniforms(renderPass);
-		renderPass.setUniform("DynamicTransforms", transforms);
-		renderPass.setVertexBuffer(0, vertices.slice());
-		renderPass.draw(PlanetView.vertices(), 1, 0, 0);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipelines[1]));
-		RenderSystem.bindDefaultUniforms(renderPass);
-		renderPass.setUniform("DynamicTransforms", transforms);
-		renderPass.setVertexBuffer(0, vertices.slice());
-		renderPass.draw(PlanetView.vertices(), 1, 0, 0);
-		renderPass.popDebugGroup();
+		float rain = level.getRainLevel(1.0F);
+		float thunder = 1.0F - level.getThunderLevel(1.0F) * 0.5F;
+		float redGreen = (1.0F - rain * 0.5F) * thunder;
+		return new Vector3f((float) fog.x * redGreen, (float) fog.y * redGreen, (float) fog.z * (1.0F - rain * 0.4F) * thunder);
 	}
 
-	private static void draw(RenderPass renderPass, RenderPipeline pipeline, String label) {
-		DynamicTexture texture = table;
-		if (texture == null) {
+	private static float starBrightness(ClientLevel level) {
+		return level.getStarBrightness(1.0F) * (1.0F - level.getRainLevel(1.0F));
+	}
+
+	/** The glow of sunrise and sunset, with its strength in w. */
+	private static Vector4fc glow(ClientLevel level) {
+		float[] glow = level.effects().getSunriseColor(level.getTimeOfDay(1.0F), 1.0F);
+		return glow == null ? new Vector4f() : new Vector4f(glow[0], glow[1], glow[2], glow[3]);
+	}
+
+	private static int abgr(float alpha, float red, float green, float blue) {
+		return FastColor.ABGR32.color(channel(alpha), channel(blue), channel(green), channel(red));
+	}
+
+	private static int channel(float value) {
+		return Mth.clamp(Math.round(value * 255.0F), 0, 255);
+	}
+
+	public static void setAirShader(ShaderInstance shader) {
+		airShader = shader;
+	}
+
+	/** True when the cube draws its own sky this frame. */
+	public static boolean drawsSky() {
+		return active && celestial != null && airShader != null && table != null;
+	}
+
+	/**
+	 * Draws the sky of the cube in place of the flat sky of vanilla: black space, the stars at their brightest, the air
+	 * over them, which hides as much of the starlight as vanilla dims it, the sun and the moon where the one sun of the
+	 * cube stands, and the planet from orbit. Vanilla draws the glow of sunrise and sunset as a fan on the horizon of the
+	 * camera face, which jumped to the next face at a crossing. The air draws the glow over each part of the air.
+	 */
+	public static void renderSky(Matrix4f modelView, Matrix4f projection, ClientLevel level, float partialTicks, @Nullable VertexBuffer stars, Runnable skyFog) {
+		Matrix3f frame = celestial;
+		if (!drawsSky() || frame == null) {
 			return;
 		}
-		GpuBuffer vertices = box;
+		FogRenderer.levelFogColor();
+		RenderSystem.depthMask(false);
+		drawAir(modelView, projection, true);
+
+		PoseStack poseStack = new PoseStack();
+		poseStack.mulPose(modelView);
+		poseStack.mulPose(new Quaternionf().setFromNormalized(frame));
+		Matrix4f sky = poseStack.last().pose();
+		RenderSystem.enableBlend();
+		RenderSystem.blendFuncSeparate(
+			GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
+		);
+		if (stars != null) {
+			RenderSystem.setShaderColor(starMax, starMax, starMax, starMax);
+			FogRenderer.setupNoFog();
+			stars.bind();
+			stars.drawWithShader(sky, projection, GameRenderer.getPositionShader());
+			VertexBuffer.unbind();
+			skyFog.run();
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		}
+
+		RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+		drawAir(modelView, projection, false);
+
+		RenderSystem.blendFuncSeparate(
+			GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
+		);
+		float clear = 1.0F - level.getRainLevel(partialTicks);
+		Tesselator tesselator = Tesselator.getInstance();
+		RenderSystem.setShader(GameRenderer::getPositionTexShader);
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear);
+		RenderSystem.setShaderTexture(0, SUN_LOCATION);
+		float size = 30.0F;
+		BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+		builder.addVertex(sky, -size, 100.0F, -size).setUv(0.0F, 0.0F);
+		builder.addVertex(sky, size, 100.0F, -size).setUv(1.0F, 0.0F);
+		builder.addVertex(sky, size, 100.0F, size).setUv(1.0F, 1.0F);
+		builder.addVertex(sky, -size, 100.0F, size).setUv(0.0F, 1.0F);
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+		// Vanilla never shows the moon on a full day sky. On the cube it can stand high in the day, so it fades.
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear * moonBrightness);
+		RenderSystem.setShaderTexture(0, MOON_LOCATION);
+		size = 20.0F;
+		int phase = level.getMoonPhase();
+		float u0 = (phase % 4) / 4.0F;
+		float v0 = (phase / 4 % 2) / 2.0F;
+		float u1 = (phase % 4 + 1) / 4.0F;
+		float v1 = (phase / 4 % 2 + 1) / 2.0F;
+		builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+		builder.addVertex(sky, -size, -100.0F, size).setUv(u1, v1);
+		builder.addVertex(sky, size, -100.0F, size).setUv(u0, v1);
+		builder.addVertex(sky, size, -100.0F, -size).setUv(u0, v0);
+		builder.addVertex(sky, -size, -100.0F, -size).setUv(u1, v0);
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.defaultBlendFunc();
+
+		// The planet draws after the sun and the moon, so that it hides them when they are behind it.
+		renderPlanet(modelView, projection);
+		RenderSystem.disableBlend();
+		RenderSystem.depthMask(true);
+	}
+
+	private static void setUniforms(ShaderInstance shader) {
+		shader.safeGetUniform("CubeFrame").set(FRAME);
+		shader.safeGetUniform("CubeParams").set(radius, starMax, orbit, planetSkyEnd);
+		shader.safeGetUniform("SunDirection").set(SUN.x, SUN.y, SUN.z);
+	}
+
+	/** Draws the box around the camera with the air shader, or black space under the stars. */
+	private static void drawAir(Matrix4f modelView, Matrix4f projection, boolean space) {
+		ShaderInstance shader = airShader;
+		DynamicTexture texture = table;
+		if (shader == null || texture == null) {
+			return;
+		}
+		VertexBuffer vertices = box;
 		if (vertices == null) {
 			vertices = buildBox();
 			box = vertices;
 		}
-		var transforms = RenderSystem.getDynamicUniforms().writeTransform(
-			RenderSystem.getModelViewMatrixCopy(), new Vector4f(radius, starMax, orbit, planetSkyEnd), SUN, FRAME
-		);
-		renderPass.pushDebugGroup(() -> label);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
-		RenderSystem.bindDefaultUniforms(renderPass);
-		renderPass.setUniform("DynamicTransforms", transforms);
-		renderPass.setUniform("Sampler0", texture.getTextureView(), RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
-		renderPass.setVertexBuffer(0, vertices.slice());
-		renderPass.draw(36, 1, 0, 0);
-		renderPass.popDebugGroup();
+		setUniforms(shader);
+		shader.safeGetUniform("Space").set(space ? 1 : 0);
+		RenderSystem.setShaderTexture(0, texture.getId());
+		RenderSystem.disableCull();
+		vertices.bind();
+		vertices.drawWithShader(modelView, projection, shader);
+		VertexBuffer.unbind();
+		RenderSystem.enableCull();
+	}
+
+	/**
+	 * Draws the coarse planet over the stars, when the camera is in orbit. The columns of one face stand in front of
+	 * another near an edge, so the mesh tests and writes depth, in a thin band at the far end of the range, behind all
+	 * terrain. Then it puts back the depth of open sky over the same triangles: the clouds read that depth to find the
+	 * sky, and the planet is sky to them.
+	 */
+	private static void renderPlanet(Matrix4f modelView, Matrix4f projection) {
+		VertexBuffer mesh = orbit > 0.0F ? PlanetView.mesh() : null;
+		ShaderInstance shader = PlanetView.shader();
+		if (mesh == null || shader == null) {
+			return;
+		}
+		setUniforms(shader);
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(true);
+		mesh.bind();
+		shader.safeGetUniform("ClearDepth").set(0);
+		mesh.drawWithShader(modelView, projection, shader);
+		RenderSystem.colorMask(false, false, false, false);
+		RenderSystem.depthFunc(GL11.GL_ALWAYS);
+		shader.safeGetUniform("ClearDepth").set(1);
+		mesh.drawWithShader(modelView, projection, shader);
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.colorMask(true, true, true, true);
+		VertexBuffer.unbind();
+		RenderSystem.depthMask(false);
 	}
 
 	/** A box around the camera. The shader turns each pixel of it into a view ray. */
-	private static GpuBuffer buildBox() {
-		try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(36 * DefaultVertexFormat.POSITION.getVertexSize())) {
-			BufferBuilder builder = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION);
-			float s = 50.0F;
-			for (int axis = 0; axis < 3; axis++) {
-				for (int sign = -1; sign <= 1; sign += 2) {
-					Vector3f[] corners = new Vector3f[4];
-					for (int c = 0; c < 4; c++) {
-						float u = (c == 1 || c == 2) ? s : -s;
-						float v = c >= 2 ? s : -s;
-						float[] p = new float[3];
-						p[axis] = sign * s;
-						p[(axis + 1) % 3] = u;
-						p[(axis + 2) % 3] = v;
-						corners[c] = new Vector3f(p[0], p[1], p[2]);
-					}
-					for (int index : new int[] {0, 1, 2, 0, 2, 3}) {
-						builder.addVertex(corners[index].x, corners[index].y, corners[index].z);
-					}
+	private static VertexBuffer buildBox() {
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+		float s = 50.0F;
+		for (int axis = 0; axis < 3; axis++) {
+			for (int sign = -1; sign <= 1; sign += 2) {
+				Vector3f[] corners = new Vector3f[4];
+				for (int c = 0; c < 4; c++) {
+					float u = (c == 1 || c == 2) ? s : -s;
+					float v = c >= 2 ? s : -s;
+					float[] p = new float[3];
+					p[axis] = sign * s;
+					p[(axis + 1) % 3] = u;
+					p[(axis + 2) % 3] = v;
+					corners[c] = new Vector3f(p[0], p[1], p[2]);
+				}
+				for (int index : new int[] {0, 1, 2, 0, 2, 3}) {
+					builder.addVertex(corners[index].x, corners[index].y, corners[index].z);
 				}
 			}
-			try (MeshData mesh = builder.buildOrThrow()) {
-				return RenderSystem.getDevice().createBuffer(() -> "Cube sky box", 32, mesh.vertexBuffer());
-			}
 		}
+		VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+		buffer.bind();
+		buffer.upload(builder.buildOrThrow());
+		VertexBuffer.unbind();
+		return buffer;
 	}
 }

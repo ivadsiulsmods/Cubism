@@ -5,7 +5,6 @@ import dev.cubism.client.SeamParticle;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.core.particles.ParticleGroup;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +29,7 @@ import java.util.Queue;
  */
 @Mixin(ParticleEngine.class)
 public abstract class ParticleEngineMixin {
-	@Shadow @Final private Map<ParticleRenderType, ParticleGroup<?>> particles;
+	@Shadow @Final private Map<ParticleRenderType, Queue<Particle>> particles;
 	@Shadow @Final private Queue<Particle> particlesToAdd;
 
 	@Unique private int cubism$cameraFace = -1;
@@ -38,15 +37,15 @@ public abstract class ParticleEngineMixin {
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void cubism$followCameraRegion(CallbackInfo ci) {
 		SeamLayout layout = SeamClient.layout;
-		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		int face = layout == null || !layout.inRegion(Mth.floor(camera.x), Mth.floor(camera.z)) ? -1 : layout.faceIndexAt(Mth.floor(camera.x));
 		int old = this.cubism$cameraFace;
 		this.cubism$cameraFace = face;
 		if (face == old || face == -1 || old == -1) {
 			return;
 		}
-		for (ParticleGroup<?> group : this.particles.values()) {
-			((ParticleGroupAccessor) group).cubism$particles().forEach(ParticleEngineMixin::cubism$toCamera);
+		for (Queue<Particle> queue : this.particles.values()) {
+			queue.forEach(ParticleEngineMixin::cubism$toCamera);
 		}
 		this.particlesToAdd.forEach(ParticleEngineMixin::cubism$toCamera);
 	}

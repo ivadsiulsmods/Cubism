@@ -4,7 +4,8 @@ import dev.cubism.cube.SeamLayout;
 import dev.cubism.seam.SeamInteraction;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ItemPickupParticle;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
@@ -21,22 +22,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ItemPickupParticle.class)
 public abstract class ItemPickupParticleMixin {
-	@Shadow @Final protected EntityRenderState itemRenderState;
+	@Shadow @Final private Entity itemEntity;
 
-	@Inject(method = "<init>", at = @At("TAIL"))
-	private void cubism$startInPlayerRegion(ClientLevel level, EntityRenderState itemEntity, Entity target, Vec3 movement, CallbackInfo ci) {
+	@Inject(
+		method = "<init>(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Lnet/minecraft/client/renderer/RenderBuffers;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;)V",
+		at = @At("TAIL")
+	)
+	private void cubism$startInPlayerRegion(
+		EntityRenderDispatcher entityRenderDispatcher, RenderBuffers buffers, ClientLevel level, Entity itemEntity, Entity target, Vec3 speedVector, CallbackInfo ci
+	) {
 		SeamLayout layout = SeamLayout.of(level);
 		if (layout == null) {
 			return;
 		}
-		int from = SeamInteraction.regionFace(layout, this.itemRenderState.x, this.itemRenderState.z);
+		int from = SeamInteraction.regionFace(layout, this.itemEntity.getX(), this.itemEntity.getZ());
 		int to = SeamInteraction.regionFace(layout, target.getX(), target.getZ());
 		if (from < 0 || to < 0 || from == to) {
 			return;
 		}
-		Vec3 start = SeamInteraction.move(layout.motion(from, to), new Vec3(this.itemRenderState.x, this.itemRenderState.y, this.itemRenderState.z));
-		this.itemRenderState.x = start.x;
-		this.itemRenderState.y = start.y;
-		this.itemRenderState.z = start.z;
+		Vec3 start = SeamInteraction.move(layout.motion(from, to), new Vec3(this.itemEntity.getX(), this.itemEntity.getY(), this.itemEntity.getZ()));
+		this.itemEntity.setPos(start.x, start.y, start.z);
 	}
 }

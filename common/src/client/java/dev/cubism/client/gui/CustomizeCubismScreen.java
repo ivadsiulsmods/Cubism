@@ -14,7 +14,7 @@ import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.worldgen.structure.CubeStructureMap;
 import dev.cubism.worldgen.structure.StructureVerifier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -22,11 +22,8 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -145,7 +142,7 @@ public class CustomizeCubismScreen extends Screen {
 		Preset.faces("polar_planet", Items.BLUE_ICE, CubeSettings.ClimateMode.POLES, Map.of()),
 		Preset.of("wonderland", Items.CHERRY_SAPLING, List.of("cherry_grove", "flower_forest", "sunflower_plains", "meadow"), List.of()),
 		Preset.of("mushroom_island", Items.RED_MUSHROOM_BLOCK, List.of("mushroom_fields"), List.of()),
-		Preset.of("haunted_woods", Items.PALE_OAK_SAPLING, List.of("dark_forest", "pale_garden", "swamp"), List.of()),
+		Preset.of("haunted_woods", Items.DARK_OAK_SAPLING, List.of("dark_forest", "pale_garden", "swamp"), List.of()),
 		Preset.of("giant_trees", Items.SPRUCE_LOG, List.of("old_growth_pine_taiga", "old_growth_spruce_taiga", "old_growth_birch_forest", "bamboo_jungle"), List.of()),
 		Preset.planet("desert_planet", Items.SAND, 60, -50, List.of("desert")),
 		Preset.planet("frozen_planet", Items.PACKED_ICE, -70, 0, List.of("snowy_plains", "snowy_taiga", "ice_spikes", "frozen_peaks")),
@@ -319,7 +316,7 @@ public class CustomizeCubismScreen extends Screen {
 			Component name = Component.translatable("cubism.customize.flat.band." + band);
 			this.bandButtons[i] = this.addRenderableWidget(new BandButton(name, () -> {
 				FlatLayers flat = this.settings.flat().orElse(FlatLayers.DEFAULT);
-				this.minecraft.gui.setScreen(new BlockPickerScreen(this, Component.translatable("cubism.customize.flat.pick", name), flat.band(band), block -> {
+				this.minecraft.setScreen(new BlockPickerScreen(this, Component.translatable("cubism.customize.flat.pick", name), flat.band(band), block -> {
 					this.settings = this.settings.withFlat(Optional.of(flat.withBand(band, block)));
 				}));
 			}));
@@ -356,11 +353,11 @@ public class CustomizeCubismScreen extends Screen {
 		LinearLayout topButtons = footer.addChild(LinearLayout.horizontal().spacing(8));
 		LinearLayout bottomButtons = footer.addChild(LinearLayout.horizontal().spacing(8));
 		topButtons.addChild(Button.builder(Component.translatable("cubism.customize.settings"), button ->
-			this.minecraft.gui.setScreen(new CubeSettingsScreen(this, this.settings, this.seedText.isBlank() ? Long.toString(this.seed) : this.seedText,
+			this.minecraft.setScreen(new CubeSettingsScreen(this, this.settings, this.seedText.isBlank() ? Long.toString(this.seed) : this.seedText,
 				settings -> this.settings = settings))
 		).build());
 		topButtons.addChild(Button.builder(Component.translatable("cubism.customize.presets"), button ->
-			this.minecraft.gui.setScreen(new PresetScreen(this, PRESETS, this.currentPreset(), this::usePreset))
+			this.minecraft.setScreen(new PresetScreen(this, PRESETS, this.currentPreset(), this::usePreset))
 		).build());
 		bottomButtons.addChild(Button.builder(CommonComponents.GUI_DONE, button -> {
 			this.applySettings();
@@ -401,8 +398,9 @@ public class CustomizeCubismScreen extends Screen {
 		int height = this.layout.getContentHeight();
 		int side = Math.round(this.width * SIDE_SHARE);
 		int middle = this.width - 2 * side;
-		this.biomeList.updateSizeAndPosition(side, height, 0, top);
-		this.structureList.updateSizeAndPosition(side, height, this.width - side, top);
+		this.biomeList.updateSizeAndPosition(side, height, top);
+		this.structureList.updateSizeAndPosition(side, height, top);
+		this.structureList.setX(this.width - side);
 
 		int left = side + GAP;
 		int inner = middle - 2 * GAP;
@@ -434,16 +432,16 @@ public class CustomizeCubismScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		super.renderBackground(graphics, mouseX, mouseY, a);
 		// The lists draw their own background and separators. This is the same for the middle column.
 		int side = Math.round(this.width * SIDE_SHARE);
 		int top = this.layout.getHeaderHeight();
 		int height = this.layout.getContentHeight();
 		int middle = this.width - 2 * side;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LIST_BACKGROUND, side, top, (float) side, (float) top, middle, height, 32, 32);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.HEADER_SEPARATOR, side, top - 2, 0.0F, 0.0F, middle, 2, 32, 2);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.FOOTER_SEPARATOR, side, top + height, 0.0F, 0.0F, middle, 2, 32, 2);
+		graphics.blit(LIST_BACKGROUND, side, top, (float) side, (float) top, middle, height, 32, 32);
+		graphics.blit(Screen.HEADER_SEPARATOR, side, top - 2, 0.0F, 0.0F, middle, 2, 32, 2);
+		graphics.blit(Screen.FOOTER_SEPARATOR, side, top + height, 0.0F, 0.0F, middle, 2, 32, 2);
 	}
 
 	@Override
@@ -1023,26 +1021,26 @@ public class CustomizeCubismScreen extends Screen {
 
 		/** Vanilla moves the handle a pixel per arrow key, which skips values when the range is wider than the slider. */
 		@Override
-		public boolean keyPressed(KeyEvent event) {
-			if (this.canChangeValue && (event.isLeft() || event.isRight())) {
-				int shift = Math.clamp(this.current + (event.isLeft() ? -1 : 1), CubeSettings.MIN_CLIMATE_SHIFT, CubeSettings.MAX_CLIMATE_SHIFT);
+		public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+			if (this.isFocused() && (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT)) {
+				int shift = Math.clamp(this.current + (keyCode == InputConstants.KEY_LEFT ? -1 : 1), CubeSettings.MIN_CLIMATE_SHIFT, CubeSettings.MAX_CLIMATE_SHIFT);
 				this.set(shift);
 				this.show(shift);
 				return true;
 			}
-			return super.keyPressed(event);
+			return super.keyPressed(keyCode, scanCode, modifiers);
 		}
 
 		/** A right click puts the shift back to normal, as a right click on a layer puts the layer back. */
 		@Override
-		public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && this.active && this.isMouseOver(event.x(), event.y())) {
+		public boolean mouseClicked(double mouseX, double mouseY, int button) {
+			if (button == InputConstants.MOUSE_BUTTON_RIGHT && this.active && this.isMouseOver(mouseX, mouseY)) {
 				Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.2F));
 				this.set(0);
 				this.show(0);
 				return true;
 			}
-			return super.mouseClicked(event, doubleClick);
+			return super.mouseClicked(mouseX, mouseY, button);
 		}
 
 		private void set(int shift) {
@@ -1157,7 +1155,7 @@ public class CustomizeCubismScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(this.parent);
+		this.minecraft.setScreen(this.parent);
 	}
 
 	/**

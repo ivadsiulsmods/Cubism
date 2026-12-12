@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin {
-	@org.spongepowered.asm.mixin.injection.Inject(method = "extractEntity", at = @At("HEAD"))
-	private void cubism$traceEntity(Entity entity, float partialTicks, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<?> cir) {
+	@org.spongepowered.asm.mixin.injection.Inject(method = "render", at = @At("HEAD"))
+	private void cubism$traceEntity(Entity entity, double x, double y, double z, float rotationYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
 		dev.cubism.client.debug.DebugTrace.entity(entity, partialTicks);
 	}
 

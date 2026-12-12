@@ -2,7 +2,6 @@ package dev.cubism.client.mixin.render;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.cubism.client.SeamClient;
-import dev.cubism.client.render.FaceLightmaps;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -14,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * An entity near a diagonal can stand past its wedge, in space that the next face owns. The storage of its own region
- * holds no light there, so the entity looked dark until it crossed. The light comes from the owner of the block, and the
- * lightmap from the face of the entity.
+ * holds no light there, so the entity looked dark until it crossed. The light comes from the owner of the block.
  */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin<T extends Entity> {
@@ -38,7 +36,6 @@ public abstract class EntityRendererMixin<T extends Entity> {
 			BlockPos ownerPos = new BlockPos(owner[0], owner[1], owner[2]);
 			lightCoords = LightTexture.pack(this.getBlockLightLevel(entity, ownerPos), this.getSkyLightLevel(entity, ownerPos));
 		}
-		// An entity takes the lightmap of its face, see FaceLightmaps#tag.
-		return FaceLightmaps.tag(lightCoords, entity.getX(), entity.getY() + entity.getBbHeight() / 2.0, entity.getZ());
+		return lightCoords;
 	}
 }

@@ -1,21 +1,24 @@
-#version 330
-#extension GL_ARB_separate_shader_objects : require
+#version 150
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-
-// Inputs, packed into the transform uniforms by CubeSky:
-//   TextureMat: columns 0-2 turn the camera face frame into the cube frame. Column 3 is the camera position in the
-//               cube frame, and in w the local time at the camera.
-//   ColorModulator: x the cube radius, y the brightest stars of the day, z how far the camera is into orbit, 0 to 1, w the sky fog distance of the planet.
-//   ModelOffset: the direction toward the sun in the cube frame.
+// Inputs set by CubeSky:
+//   CubeFrame: columns 0-2 turn the camera face frame into the cube frame. Column 3 is the camera position in the
+//              cube frame, and in w the local time at the camera.
+//   CubeParams: x the cube radius, y the brightest stars of the day, z how far the camera is into orbit, 0 to 1, w the sky fog distance of the planet.
+//   SunDirection: the direction toward the sun in the cube frame.
+//   FogEnd and FogColor: the sky fog of vanilla at the camera.
 // Sampler0 holds the vanilla colors over one day: row 0 the sky color with the star brightness in alpha, row 1 the
 // fog color, row 2 the sunrise and sunset glow with its strength in alpha.
 uniform sampler2D Sampler0;
+uniform mat4 CubeFrame;
+uniform vec4 CubeParams;
+uniform vec3 SunDirection;
+uniform float FogEnd;
+uniform vec4 FogColor;
+uniform int Space;
 
-layout(location = 0) in vec3 faceDirection;
+in vec3 faceDirection;
 
-layout(location = 0) out vec4 fragColor;
+out vec4 fragColor;
 
 const float DAY = 24000.0;
 const float PI = 3.14159265;
@@ -80,25 +83,26 @@ float meanDensity(float h0, float h1) {
 }
 
 void main() {
-#ifdef SPACE
-    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
-#else
+    if (Space != 0) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
     vec3 view = normalize(faceDirection);
-    vec3 direction = mat3(TextureMat) * view;
-    vec3 camera = TextureMat[3].xyz;
-    float inner = ColorModulator.x - EDGE;
-    float starMax = ColorModulator.y;
-    vec3 sun = ModelOffset;
+    vec3 direction = mat3(CubeFrame) * view;
+    vec3 camera = CubeFrame[3].xyz;
+    float inner = CubeParams.x - EDGE;
+    float starMax = CubeParams.y;
+    vec3 sun = SunDirection;
     // The fog values of vanilla belong to the camera and change with the face under it, so they turn into the same
     // value for the whole planet as the camera rises.
-    float skyEnd = mix(FogSkyEnd, ColorModulator.w, ColorModulator.z);
-    float fogAlpha = mix(FogColor.a, 1.0, ColorModulator.z);
+    float skyEnd = mix(FogEnd, CubeParams.w, CubeParams.z);
+    float fogAlpha = mix(FogColor.a, 1.0, CubeParams.z);
     vec3 sunMotion = cross(AXIS, sun);
 
     // The fog color of vanilla at the camera has extra tints, such as the blend toward the sky at a short render
     // distance, which also go onto the fog of the other times.
     // From orbit it goes away: the fog of vanilla then belongs to one face and would tint the whole planet with it.
-    vec3 fogTint = (FogColor.rgb - texture(Sampler0, vec2(TextureMat[3].w * INV_DAY, 0.5)).rgb) * (1.0 - ColorModulator.z);
+    vec3 fogTint = (FogColor.rgb - texture(Sampler0, vec2(CubeFrame[3].w * INV_DAY, 0.5)).rgb) * (1.0 - CubeParams.z);
 
     vec3 q0 = camera - clamp(camera, -inner, inner);
     float ground = min(-48.0, length(q0) - EDGE - 16.0);
@@ -209,5 +213,4 @@ void main() {
     // The stars under the air were drawn at the brightest of the day. The alpha dims them to the vanilla brightness of
     // the air they shine through, and leaves them full in space.
     fragColor = vec4(color, 1.0 - transmittance - starlight);
-#endif
 }

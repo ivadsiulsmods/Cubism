@@ -69,9 +69,9 @@ public final class CubeTime {
 		return (int) Math.round(offset);
 	}
 
-	/** The time of the day clock of a level, in ticks. */
+	/** The time of the day clock of a level, in ticks. The level data holds it, as {@link State#sampleAt} can change what the level reads. */
 	public static long clockTicks(Level level) {
-		return level.getDayTime();
+		return level.getLevelData().getDayTime();
 	}
 
 	/**
@@ -202,14 +202,17 @@ public final class CubeTime {
 			return this.forced ? this.forcedTicks : dayTime;
 		}
 
-		/** Reads values of the level as they are at one local time of day. */
+		/** Reads values of the level as they are at one local time of day. A sample inside another one ends back at the outer time. */
 		public <T> T sampleAt(long ticks, Supplier<T> action) {
+			long outerTicks = this.forcedTicks;
+			boolean outer = this.forced;
 			this.forcedTicks = ticks;
 			this.forced = true;
 			try {
 				return action.get();
 			} finally {
-				this.forced = false;
+				this.forcedTicks = outerTicks;
+				this.forced = outer;
 			}
 		}
 
@@ -219,7 +222,7 @@ public final class CubeTime {
 				this.darkenByOffset.clear();
 			}
 			int key = Math.floorMod(Math.round(offset / (float) DARKEN_STEP) * DARKEN_STEP, DAY_TICKS);
-			return this.darkenByOffset.computeIfAbsent(key, k -> darkenAtTime(this.level, this.level.getDayTime() + k));
+			return this.darkenByOffset.computeIfAbsent(key, k -> darkenAtTime(this.level, clockTicks(this.level) + k));
 		}
 	}
 

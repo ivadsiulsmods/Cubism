@@ -1,15 +1,13 @@
 package dev.cubism.client.mixin.sky;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.cubism.client.SeamClient;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Vanilla lights entities and held items from two directions fixed in the level, both mostly from above. A crossing
@@ -18,16 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Lighting.class)
 public abstract class LightingMixin {
-	@Shadow @Final private static Vector3fc DIFFUSE_LIGHT_0;
-	@Shadow @Final private static Vector3fc DIFFUSE_LIGHT_1;
-
-	@Shadow
-	private void updateBuffer(Lighting.Entry entry, Vector3fc light0, Vector3fc light1) {}
-
-	@Inject(method = "setupFor", at = @At("HEAD"))
-	private void cubism$turnLevelLights(Lighting.Entry entry, CallbackInfo ci) {
-		if (entry == Lighting.Entry.LEVEL && SeamClient.layout != null) {
-			this.updateBuffer(entry, SeamClient.lightFrame.transform(DIFFUSE_LIGHT_0, new Vector3f()), SeamClient.lightFrame.transform(DIFFUSE_LIGHT_1, new Vector3f()));
+	@WrapOperation(method = "setupLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setupLevelDiffuseLighting(Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V"))
+	private void cubism$turnLevelLights(Vector3f light0, Vector3f light1, Operation<Void> original) {
+		if (SeamClient.layout != null) {
+			original.call(SeamClient.lightFrame.transform(light0, new Vector3f()), SeamClient.lightFrame.transform(light1, new Vector3f()));
+		} else {
+			original.call(light0, light1);
 		}
 	}
 }

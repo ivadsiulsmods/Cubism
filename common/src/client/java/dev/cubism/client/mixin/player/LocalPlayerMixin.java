@@ -8,6 +8,7 @@ import dev.cubism.seam.ItemAim;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -80,9 +82,22 @@ public abstract class LocalPlayerMixin extends LivingEntity implements ItemAim.S
 	public void moveRelative(float speed, Vec3 input) {
 		LocalPlayer player = (LocalPlayer) (Object) this;
 		Quaternionf space = CubeFlight.spaceMoveFrame(player);
-		Vec3 push = space == null ? getInputVector(input, speed, CubeFlight.moveYaw(player))
-			: CubeFlight.fromFrame(space, getInputVector(input, speed, CubeFlight.yawInFrame(player, space)));
+		Vec3 push = space == null ? cubism$inputVector(input, speed, CubeFlight.moveYaw(player))
+			: CubeFlight.fromFrame(space, cubism$inputVector(input, speed, CubeFlight.yawInFrame(player, space)));
 		this.setDeltaMovement(this.getDeltaMovement().add(push));
+	}
+
+	@Unique
+	private static Vec3 cubism$inputVector(Vec3 relative, float motionScaler, float facing) {
+		double d0 = relative.lengthSqr();
+		if (d0 < 1.0E-7) {
+			return Vec3.ZERO;
+		} else {
+			Vec3 vec3 = (d0 > 1.0 ? relative.normalize() : relative).scale((double) motionScaler);
+			float f = Mth.sin(facing * (float) (Math.PI / 180.0));
+			float f1 = Mth.cos(facing * (float) (Math.PI / 180.0));
+			return new Vec3(vec3.x * (double) f1 - vec3.z * (double) f, vec3.y, vec3.z * (double) f1 + vec3.x * (double) f);
+		}
 	}
 
 	/**

@@ -58,7 +58,7 @@ public final class DebugTrace {
 		}
 		Vec3 pos = entity.position();
 		// The renderer lerps from xOld. The extract loops set it for an entity that has not ticked yet.
-		Vec3 old = entity.tickCount == 0 ? pos : entity.oldPosition();
+		Vec3 old = entity.tickCount == 0 ? pos : new Vec3(entity.xOld, entity.yOld, entity.zOld);
 		int face = face(pos.x, pos.z);
 		int oldFace = face(old.x, old.z);
 		Vec3 center = entity.getBoundingBox().getCenter();
@@ -67,7 +67,7 @@ public final class DebugTrace {
 			: face < 0 ? "noRegion"
 			: layout.crossingFace(center.x, center.y, center.z, PAST_DIAGONAL) >= 0 ? "pastDiagonal"
 			: null;
-		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		boolean otherFace = face >= 0 && face != face(camera.x, camera.z);
 		if (why == null && otherFace && entity.tickCount == 0 && entity.level().getGameTime() % 20 == 0) {
 			why = "notTicking";

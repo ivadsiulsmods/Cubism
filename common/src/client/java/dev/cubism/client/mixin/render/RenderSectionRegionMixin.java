@@ -3,13 +3,12 @@ package dev.cubism.client.mixin.render;
 import dev.cubism.client.SeamClient;
 import dev.cubism.seam.SeamStates;
 import dev.cubism.cube.SeamLayout;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.client.renderer.chunk.RenderSectionRegion;
+import net.minecraft.client.renderer.chunk.RenderChunkRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -26,10 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Without this, the wedge staircase shows stone side faces lit by the dark cleared air. The blocks turn into the frame
  * of this face by {@link SeamStates}.
  */
-@Mixin(RenderSectionRegion.class)
+@Mixin(RenderChunkRegion.class)
 public abstract class RenderSectionRegionMixin implements BlockAndTintGetter {
-	@Shadow @Final private ClientLevel level;
-	@Shadow @Final private LevelLightEngine lightEngine;
+	@Shadow @Final protected Level level;
 
 	@Inject(method = "getBlockState", at = @At("HEAD"), cancellable = true)
 	private void cubism$readBlockAcrossSeam(BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
@@ -50,13 +48,13 @@ public abstract class RenderSectionRegionMixin implements BlockAndTintGetter {
 	@Override
 	public int getBrightness(LightLayer layer, BlockPos pos) {
 		BlockPos owner = cubism$ownerPos(pos);
-		return this.lightEngine.getLayerListener(layer).getLightValue(owner != null ? owner : pos);
+		return this.level.getLightEngine().getLayerListener(layer).getLightValue(owner != null ? owner : pos);
 	}
 
 	@Override
 	public int getRawBrightness(BlockPos pos, int darkening) {
 		BlockPos owner = cubism$ownerPos(pos);
-		return this.lightEngine.getRawBrightness(owner != null ? owner : pos, darkening);
+		return this.level.getLightEngine().getRawBrightness(owner != null ? owner : pos, darkening);
 	}
 
 	/** The position of the real block, or null when the position is inside its wedge or in no region. */

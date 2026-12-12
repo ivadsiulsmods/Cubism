@@ -1,15 +1,28 @@
 package dev.cubism.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.WeatherEffectRenderer;
-import net.minecraft.util.ARGB;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 
@@ -29,8 +42,53 @@ public final class CubeWeather {
 	private static final double EDGE = 32.0;
 	/** The faces turn into each other about the center of the local block (0, 0, 0), as the seam motion does. */
 	private static final double CENTER = 0.5;
+	private static final ResourceLocation RAIN_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
+	private static final ResourceLocation SNOW_LOCATION = ResourceLocation.withDefaultNamespace("textures/environment/snow.png");
+	/** The alpha at the camera of the rain and snow columns, as vanilla draws them. */
+	private static final float RAIN_MAX_ALPHA = 1.0F;
+	private static final float SNOW_MAX_ALPHA = 0.8F;
 
 	private CubeWeather() {}
+
+	/** One column of rain or snow, with the texture offsets and the packed light of its quad. */
+	public record ColumnInstance(int x, int z, int bottomY, int topY, float uOffset, float vOffset, int lightCoords) {}
+
+	/** Draws the rain and snow of the cube around the camera, in place of the vanilla weather of the level. */
+	public static void renderSnowAndRain(ClientLevel level, SeamLayout layout, int ticks, LightTexture lightTexture, float partialTick, Vec3 cameraPos) {
+		float intensity = level.getRainLevel(partialTick);
+		if (intensity <= 0.0F) {
+			return;
+		}
+		int radius = Minecraft.useFancyGraphics() ? 10 : 5;
+		List<ColumnInstance> rainColumns = new ArrayList<>();
+		List<ColumnInstance> snowColumns = new ArrayList<>();
+		gather(level, layout, ticks, partialTick, cameraPos, radius, rainColumns, snowColumns);
+		int cameraFace = layout.regionOfX(Mth.floor(cameraPos.x));
+		for (int face = 0; face < SeamLayout.FACES.length; face++) {
+			int[] motion = layout.motion(cameraFace, face);
+			// The opposite face has its rotation entry Y at -1.
+			if (face == cameraFace || motion[4] == -1) {
+				continue;
+			}
+			Vec3 camera = SeamInteraction.move(motion, cameraPos);
+			if (!reaches(layout, face, camera, radius)) {
+				continue;
+			}
+			gather(level, layout, ticks, partialTick, camera, radius, rainColumns, snowColumns);
+		}
+
+		lightTexture.turnOnLightLayer();
+		RenderSystem.disableCull();
+		RenderSystem.enableBlend();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(Minecraft.useShaderTransparency());
+		RenderSystem.setShader(GameRenderer::getParticleShader);
+		drawColumns(layout, rainColumns, RAIN_LOCATION, cameraPos, RAIN_MAX_ALPHA, radius, intensity);
+		drawColumns(layout, snowColumns, SNOW_LOCATION, cameraPos, SNOW_MAX_ALPHA, radius, intensity);
+		RenderSystem.enableCull();
+		RenderSystem.disableBlend();
+		lightTexture.turnOffLightLayer();
+	}
 
 	/** True when a neighbor face can have columns within the weather radius of the camera. */
 	public static boolean reaches(SeamLayout layout, int face, Vec3 cameraInFace, int radius) {
@@ -40,17 +98,92 @@ public final class CubeWeather {
 		return Math.max(Math.abs(x), Math.abs(z)) - y < 1.5 * radius + 2.0;
 	}
 
+	/** Collects the columns around a camera position in one face region and fits them to the cube. */
+	private static void gather(
+		ClientLevel level, SeamLayout layout, int ticks, float partialTick, Vec3 camera, int radius, List<ColumnInstance> rainColumns,
+		List<ColumnInstance> snowColumns
+	) {
+		List<ColumnInstance> rain = new ArrayList<>();
+		List<ColumnInstance> snow = new ArrayList<>();
+		collect(level, ticks, partialTick, camera, radius, rain, snow);
+		fitColumns(level, layout, rain, camera, radius);
+		fitColumns(level, layout, snow, camera, radius);
+		rainColumns.addAll(rain);
+		snowColumns.addAll(snow);
+	}
+
+	/**
+	 * Makes the columns that vanilla draws around a camera position, with the same blocks, heights, random values and
+	 * light, so that the weather keeps its look on a flat face.
+	 */
+	private static void collect(
+		ClientLevel level, int ticks, float partialTick, Vec3 camera, int radius, List<ColumnInstance> rainColumns, List<ColumnInstance> snowColumns
+	) {
+		int i = Mth.floor(camera.x);
+		int j = Mth.floor(camera.y);
+		int k = Mth.floor(camera.z);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int j1 = k - radius; j1 <= k + radius; j1++) {
+			for (int k1 = i - radius; k1 <= i + radius; k1++) {
+				pos.set(k1, camera.y, j1);
+				Biome biome = level.getBiome(pos).value();
+				if (!biome.hasPrecipitation()) {
+					continue;
+				}
+				int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, k1, j1);
+				int bottom = Math.max(j - radius, surface);
+				int top = Math.max(j + radius, surface);
+				if (bottom == top) {
+					continue;
+				}
+				RandomSource random = RandomSource.create((long) (k1 * k1 * 3121 + k1 * 45238971 ^ j1 * j1 * 418711 + j1 * 13761));
+				pos.set(k1, bottom, j1);
+				Biome.Precipitation precipitation = biome.getPrecipitationAt(pos);
+				pos.set(k1, Math.max(j, surface), j1);
+				if (precipitation == Biome.Precipitation.RAIN) {
+					int i3 = ticks & 131071;
+					int j3 = k1 * k1 * 3121 + k1 * 45238971 + j1 * j1 * 418711 + j1 * 13761 & 0xFF;
+					float f2 = 3.0F + random.nextFloat();
+					float f3 = -((float) (i3 + j3) + partialTick) / 32.0F * f2;
+					float f4 = f3 % 32.0F;
+					rainColumns.add(new ColumnInstance(k1, j1, bottom, top, 0.0F, f4, LevelRenderer.getLightColor(level, pos)));
+				} else if (precipitation == Biome.Precipitation.SNOW) {
+					float f1 = (float) ticks + partialTick;
+					float f8 = -((float) (ticks & 511) + partialTick) / 512.0F;
+					float f9 = (float) (random.nextDouble() + (double) f1 * 0.01 * (double) ((float) random.nextGaussian()));
+					float f10 = (float) (random.nextDouble() + (double) (f1 * (float) random.nextGaussian()) * 0.001);
+					int light = LevelRenderer.getLightColor(level, pos);
+					int skyLight = ((light >> 16 & 65535) * 3 + 240) / 4;
+					int blockLight = ((light & 65535) * 3 + 240) / 4;
+					snowColumns.add(new ColumnInstance(k1, j1, bottom, top, f9, f8 + f10, blockLight | skyLight << 16));
+				}
+			}
+		}
+	}
+
+	private static void drawColumns(
+		SeamLayout layout, List<ColumnInstance> columns, ResourceLocation texture, Vec3 cameraPos, float maxAlpha, int radius, float intensity
+	) {
+		if (columns.isEmpty()) {
+			return;
+		}
+		RenderSystem.setShaderTexture(0, texture);
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+		addColumns(builder, layout, columns, cameraPos, maxAlpha, radius, intensity);
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+	}
+
 	/**
 	 * Fits the columns that vanilla made around a camera position in one face region to the cube. A column passes
 	 * through the center of its block at the camera height. Columns that are outside the wedge there belong to a
 	 * neighbor face and go. A leaning column runs from the top of vanilla down its path, to the first block.
 	 */
-	public static void fitColumns(ClientLevel level, SeamLayout layout, List<WeatherEffectRenderer.ColumnInstance> columns, Vec3 camera, int radius) {
+	public static void fitColumns(ClientLevel level, SeamLayout layout, List<ColumnInstance> columns, Vec3 camera, int radius) {
 		int face = layout.regionOfX(Mth.floor(camera.x));
 		int anchorY = Mth.floor(camera.y);
-		ListIterator<WeatherEffectRenderer.ColumnInstance> iterator = columns.listIterator();
+		ListIterator<ColumnInstance> iterator = columns.listIterator();
 		while (iterator.hasNext()) {
-			WeatherEffectRenderer.ColumnInstance column = iterator.next();
+			ColumnInstance column = iterator.next();
 			double x = column.x() + 0.5;
 			double z = column.z() + 0.5;
 			if (!open(level, layout, face, x, anchorY, z, false)) {
@@ -74,7 +207,7 @@ public final class CubeWeather {
 				}
 				bottom--;
 			}
-			iterator.set(new WeatherEffectRenderer.ColumnInstance(
+			iterator.set(new ColumnInstance(
 				column.x(), column.z(), bottom, top, column.uOffset(), column.vOffset(), column.lightCoords()
 			));
 		}
@@ -106,7 +239,7 @@ public final class CubeWeather {
 
 	/** Adds the quads of the columns of all faces, in the order of the list, as vanilla does. */
 	public static void addColumns(
-		VertexConsumer builder, SeamLayout layout, List<WeatherEffectRenderer.ColumnInstance> columns, Vec3 cameraPos, float maxAlpha, int radius,
+		VertexConsumer builder, SeamLayout layout, List<ColumnInstance> columns, Vec3 cameraPos, float maxAlpha, int radius,
 		float intensity
 	) {
 		int cameraFace = layout.regionOfX(Mth.floor(cameraPos.x));
@@ -114,7 +247,7 @@ public final class CubeWeather {
 		int lastFace = -1;
 		int[] toCamera = null;
 		Vec3 camera = cameraPos;
-		for (WeatherEffectRenderer.ColumnInstance column : columns) {
+		for (ColumnInstance column : columns) {
 			int face = layout.faceIndexAt(column.x());
 			if (face != lastFace) {
 				lastFace = face;
@@ -128,7 +261,6 @@ public final class CubeWeather {
 			double relativeZ = column.z() + 0.5 - camera.z;
 			float distanceSq = (float) (relativeX * relativeX + relativeZ * relativeZ);
 			float alpha = Mth.lerp(Math.min(distanceSq / radiusSq, 1.0F), maxAlpha, 0.5F) * intensity;
-			int color = ARGB.white(alpha);
 			// The quad faces the camera, as in vanilla.
 			double length = Math.sqrt(distanceSq);
 			double halfX = length > 1.0E-4 ? -relativeZ / length / 2.0 : 0.5;
@@ -142,18 +274,18 @@ public final class CubeWeather {
 			float v0 = column.bottomY() * 0.25F + column.vOffset();
 			float v1 = column.topY() * 0.25F + column.vOffset();
 			int light = column.lightCoords();
-			vertex(builder, toCamera, relativeX - halfX + lean[0] * topShift, y1, relativeZ - halfZ + lean[1] * topShift, u0, v0, color, light);
-			vertex(builder, toCamera, relativeX + halfX + lean[0] * topShift, y1, relativeZ + halfZ + lean[1] * topShift, u1, v0, color, light);
-			vertex(builder, toCamera, relativeX + halfX + lean[0] * bottomShift, y0, relativeZ + halfZ + lean[1] * bottomShift, u1, v1, color, light);
-			vertex(builder, toCamera, relativeX - halfX + lean[0] * bottomShift, y0, relativeZ - halfZ + lean[1] * bottomShift, u0, v1, color, light);
+			vertex(builder, toCamera, relativeX - halfX + lean[0] * topShift, y1, relativeZ - halfZ + lean[1] * topShift, u0, v0, alpha, light);
+			vertex(builder, toCamera, relativeX + halfX + lean[0] * topShift, y1, relativeZ + halfZ + lean[1] * topShift, u1, v0, alpha, light);
+			vertex(builder, toCamera, relativeX + halfX + lean[0] * bottomShift, y0, relativeZ + halfZ + lean[1] * bottomShift, u1, v1, alpha, light);
+			vertex(builder, toCamera, relativeX - halfX + lean[0] * bottomShift, y0, relativeZ - halfZ + lean[1] * bottomShift, u0, v1, alpha, light);
 		}
 	}
 
-	private static void vertex(VertexConsumer builder, int[] m, double x, double y, double z, float u, float v, int color, int light) {
+	private static void vertex(VertexConsumer builder, int[] m, double x, double y, double z, float u, float v, float alpha, int light) {
 		builder.addVertex(
 			(float) (m[0] * x + m[1] * y + m[2] * z),
 			(float) (m[3] * x + m[4] * y + m[5] * z),
 			(float) (m[6] * x + m[7] * y + m[8] * z)
-		).setUv(u, v).setColor(color).setLight(light);
+		).setUv(u, v).setColor(1.0F, 1.0F, 1.0F, alpha).setLight(light);
 	}
 }
