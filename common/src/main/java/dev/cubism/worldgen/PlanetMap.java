@@ -20,7 +20,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -184,7 +185,8 @@ public final class PlanetMap {
 		ChunkGenerator generator = level.getChunkSource().getGenerator();
 		RandomState random = level.getChunkSource().randomState();
 		// The caches of a sampler are not shared between threads.
-		BiomeResolver biomes = generator.getBiomeSource().createResolver(random.sampler());
+		BiomeSource biomes = generator.getBiomeSource();
+		Climate.Sampler sampler = random.sampler();
 		int sea = generator.getSeaLevel();
 		int cells = bounds.length - 1;
 		int at = (face * cells + i) * cells * BYTES_PER_CELL;
@@ -198,7 +200,7 @@ public final class PlanetMap {
 				int localSea = layout.seaLevelAt(x, z, sea);
 				boolean water = floor <= localSea;
 				int top = water ? localSea : floor;
-				Holder<Biome> biome = biomes.getNoiseBiome(x >> 2, top >> 2, z >> 2);
+				Holder<Biome> biome = biomes.getNoiseBiome(x >> 2, top >> 2, z >> 2, sampler);
 				// Snow goes by the height over the sea along the rounded cube, which holds past the curve of the sea.
 				int aboveSea = (int) CubePlanetMath.roundedCubeDistance(x - layout.offsetX(face), top - layout.centerY, z, layout.radius, layout.edgeRounding())
 					- (sea - layout.surfaceY);

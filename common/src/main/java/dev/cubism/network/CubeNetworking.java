@@ -61,12 +61,19 @@ public final class CubeNetworking {
 		return Platform.INSTANCE.modVersion();
 	}
 
+	private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
+		ByteBufCodecs.DOUBLE, Vec3::x,
+		ByteBufCodecs.DOUBLE, Vec3::y,
+		ByteBufCodecs.DOUBLE, Vec3::z,
+		Vec3::new
+	);
+
 	/** The eye of the camera for one item use, as an offset from the feet. See {@link ItemAim}. */
 	public record ItemEyePayload(int sequence, Vec3 offset) implements CustomPacketPayload {
 		public static final Type<ItemEyePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, "item_eye"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, ItemEyePayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, ItemEyePayload::sequence,
-			Vec3.STREAM_CODEC, ItemEyePayload::offset,
+			VEC3, ItemEyePayload::offset,
 			ItemEyePayload::new
 		);
 

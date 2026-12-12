@@ -63,7 +63,6 @@ public interface VanillaHeights {
 			case VerticalAnchor.Absolute(int y) -> y;
 			case VerticalAnchor.AboveBottom(int offset) -> MIN_Y + offset;
 			case VerticalAnchor.BelowTop(int offset) -> TOP_Y - offset;
-			case VerticalAnchor.RelativeToSeaLevel(int offset) -> SEA_LEVEL + offset;
 			default -> null;
 		};
 	}

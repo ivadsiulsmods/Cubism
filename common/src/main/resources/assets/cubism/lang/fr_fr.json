@@ -125,6 +125,7 @@
   "options.cubism.edgeCameraTilt.tooltip": "Quand activé, la caméra tourne en douceur autour des bordures du cube. Désactiver si l'inclinaison vous rend malade. Quand désactivé, la caméra reste alignée avec la face jusqu'aux derniers 2 blocs avant la prochaine face. Le vol tourne toujours doucement la caméra.",
   "item.cubism.heavy_boots": "Bottes lestées",
   "item.cubism.heavy_upgrade_smithing_template": "Amélioration lourde",
+  "upgrade.cubism.heavy_upgrade": "Amélioration lourde",
   "item.cubism.smithing_template.heavy_upgrade.applies_to": "Bottes en fer",
   "item.cubism.smithing_template.heavy_upgrade.ingredients": "Noyau lourd",
   "item.cubism.smithing_template.heavy_upgrade.base_slot_description": "Ajouter des bottes en fer",

@@ -125,6 +125,7 @@
   "options.cubism.edgeCameraTilt.tooltip": "Если включено, камера плавно поворачивается при переходе через грань куба. Отключите эту функцию, если от наклона вас укачивает. Если выключено, камера остаётся на одном уровне с гранью до последних 2 блоков перед следующей гранью. При полёте наклон всё равно работает.",
   "item.cubism.heavy_boots": "Тяжёлые ботинки",
   "item.cubism.heavy_upgrade_smithing_template": "Кузнечный шаблон: тяжёлое улучшение",
+  "upgrade.cubism.heavy_upgrade": "Тяжёлое улучшение",
   "item.cubism.smithing_template.heavy_upgrade.applies_to": "Железные ботинки",
   "item.cubism.smithing_template.heavy_upgrade.ingredients": "Тяжёлое ядро",
   "item.cubism.smithing_template.heavy_upgrade.base_slot_description": "Добавьте железные ботинки",

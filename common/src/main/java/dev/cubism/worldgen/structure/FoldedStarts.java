@@ -7,7 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -118,8 +121,8 @@ public final class FoldedStarts {
 				}
 				for (StructureStart source : startsOf(generator, registries, state, templates, level, host, chunkX, chunkZ)) {
 					StructureStart copy = copy(source, layout, fold, strip, host.getPos(), registries, templates);
-					if (copy != null && manager.getStartForStructure(source.getStructure(), host) == null) {
-						manager.setStartForStructure(source.getStructure(), copy, host);
+					if (copy != null && manager.getStartForStructure(SectionPos.bottomOf(host), source.getStructure(), host) == null) {
+						manager.setStartForStructure(SectionPos.bottomOf(host), source.getStructure(), copy, host);
 					}
 				}
 			}
@@ -155,7 +158,7 @@ public final class FoldedStarts {
 				StructureAudit.copied(foldedPiece, piece, fold);
 			}
 			BoundingBox inside = intersection(folded, strip);
-			visible = visible == null ? inside : BoundingBox.encapsulating(visible, inside);
+			visible = visible == null ? inside : BoundingBox.encapsulatingBoxes(List.of(visible, inside)).orElseThrow();
 			pieces.add(foldedPiece);
 		}
 		if (visible == null) {
@@ -239,14 +242,18 @@ public final class FoldedStarts {
 		// Mineshaft and fortress pieces do not read from the resource manager.
 		StructurePieceSerializationContext context = new StructurePieceSerializationContext(null, registries, templates);
 		CompoundTag tag = piece.createTag(context);
-		tag.store("BB", BoundingBox.CODEC, folded);
-		int facing = tag.getIntOr("O", -1);
+		tag.put("BB", BoundingBox.CODEC.encodeStart(NbtOps.INSTANCE, folded).getOrThrow());
+		int facing = tag.contains("O") ? tag.getInt("O") : -1;
 		if (facing != -1) {
 			tag.putInt("O", fold.rotation().rotate(Direction.from2DDataValue(facing)).get2DDataValue());
 		}
-		tag.read("D", Direction.LEGACY_ID_CODEC_2D).ifPresent(direction -> tag.store("D", Direction.LEGACY_ID_CODEC_2D, fold.rotation().rotate(direction)));
-		tag.read("Entrances", BoundingBox.CODEC.listOf()).ifPresent(entrances ->
-			tag.store("Entrances", BoundingBox.CODEC.listOf(), entrances.stream().map(fold::apply).toList()));
+		if (tag.contains("D")) {
+			tag.putInt("D", fold.rotation().rotate(Direction.from2DDataValue(tag.getInt("D"))).get2DDataValue());
+		}
+		if (tag.contains("Entrances")) {
+			BoundingBox.CODEC.listOf().parse(NbtOps.INSTANCE, tag.getList("Entrances", Tag.TAG_INT_ARRAY)).result().ifPresent(entrances ->
+				tag.put("Entrances", BoundingBox.CODEC.listOf().encodeStart(NbtOps.INSTANCE, entrances.stream().map(fold::apply).toList()).getOrThrow()));
+		}
 		return piece.getType().load(context, tag);
 	}
 
@@ -332,7 +339,7 @@ public final class FoldedStarts {
 			Structure structure = selected.structure().value();
 			Predicate<Holder<Biome>> validBiome = structure.biomes()::contains;
 			StructureStart start = structure.generate(
-				selected.structure(), level, registries, generator, generator.getBiomeSource(), climate, state.randomState(),
+				registries, generator, generator.getBiomeSource(), state.randomState(),
 				templates, state.getLevelSeed(), new ChunkPos(chunkX, chunkZ), 0, heights, validBiome
 			);
 			if (start.isValid()) {

@@ -125,6 +125,7 @@
   "options.cubism.edgeCameraTilt.tooltip": "When on, the camera turns smoothly over a cube edge. Turn it off if the tilt makes you feel sick. When off, the camera stays level with the face until the last 2 blocks before the next face. Flight still tilts.",
   "item.cubism.heavy_boots": "Heavy Boots",
   "item.cubism.heavy_upgrade_smithing_template": "Heavy Upgrade",
+  "upgrade.cubism.heavy_upgrade": "Heavy Upgrade",
   "item.cubism.smithing_template.heavy_upgrade.applies_to": "Iron Boots",
   "item.cubism.smithing_template.heavy_upgrade.ingredients": "Heavy Core",
   "item.cubism.smithing_template.heavy_upgrade.base_slot_description": "Add iron boots",

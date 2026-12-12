@@ -3,9 +3,7 @@ package dev.cubism.core;
 import dev.cubism.CubismMod;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -33,13 +31,13 @@ public final class CoreBlocks {
 
 	private static Block block(String name, BlockBehaviour.Properties properties, Function<BlockBehaviour.Properties, Block> factory) {
 		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CubismMod.MOD_ID, name);
-		return Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, id))));
+		return Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties));
 	}
 
 	private static Item item(Block block) {
 		ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
 		return Registry.register(
-			BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())
+			BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties())
 		);
 	}
 }

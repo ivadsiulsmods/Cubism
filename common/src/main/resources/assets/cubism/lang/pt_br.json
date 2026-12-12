@@ -125,6 +125,7 @@
   "options.cubism.edgeCameraTilt.tooltip": "Quando ligado, a camera inclina suavemente sobre a borda do cubo. Se desligado, a inclinação pode te deixar enjoado. Quando desligado, a câmera fica no nivel com a face ate os últimos 2 blocos antes da próxima face. Vôos ainda se inclinam.",
   "item.cubism.heavy_boots": "Botas pesadas",
   "item.cubism.heavy_upgrade_smithing_template": "Melhoria pesada",
+  "upgrade.cubism.heavy_upgrade": "Melhoria pesada",
   "item.cubism.smithing_template.heavy_upgrade.applies_to": "Botas de ferro",
   "item.cubism.smithing_template.heavy_upgrade.ingredients": "Núcleo Pesado",
   "item.cubism.smithing_template.heavy_upgrade.base_slot_description": "Adicionar botas de ferro",

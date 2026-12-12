@@ -88,7 +88,7 @@ public abstract class JigsawStructureMixin {
 		int x = QuartPos.fromBlock(context.chunkPos().getMinBlockX());
 		int z = QuartPos.fromBlock(context.chunkPos().getMinBlockZ());
 		for (int y = height; y >= context.heightAccessor().getMinBuildHeight() + FLOOR_MARGIN; y -= STEP) {
-			if (context.validBiome().test(context.biomeResolver().getNoiseBiome(x, QuartPos.fromBlock(y), z))) {
+			if (context.validBiome().test(context.biomeSource().getNoiseBiome(x, QuartPos.fromBlock(y), z, context.randomState().sampler()))) {
 				return y;
 			}
 		}
@@ -97,11 +97,11 @@ public abstract class JigsawStructureMixin {
 
 	@WrapOperation(
 		method = "findGenerationPoint",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;addPieces(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;Lnet/minecraft/core/Holder;Ljava/util/Optional;ILnet/minecraft/core/BlockPos;ZLjava/util/Optional;Lnet/minecraft/world/level/levelgen/structure/structures/JigsawStructure$MaxDistance;Lnet/minecraft/world/level/levelgen/structure/pools/alias/PoolAliasLookup;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;)Ljava/util/Optional;")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;addPieces(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;Lnet/minecraft/core/Holder;Ljava/util/Optional;ILnet/minecraft/core/BlockPos;ZLjava/util/Optional;ILnet/minecraft/world/level/levelgen/structure/pools/alias/PoolAliasLookup;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;)Ljava/util/Optional;")
 	)
 	private Optional<Structure.GenerationStub> cubism$clearOfTheLavaSea(
 		Structure.GenerationContext context, Holder<StructureTemplatePool> pool, Optional<ResourceLocation> startJigsaw, int maxDepth, BlockPos start,
-		boolean expansionHack, Optional<Heightmap.Types> heightmap, JigsawStructure.MaxDistance maxDistance, PoolAliasLookup aliases,
+		boolean expansionHack, Optional<Heightmap.Types> heightmap, int maxDistance, PoolAliasLookup aliases,
 		DimensionPadding padding, LiquidSettings liquids, Operation<Optional<Structure.GenerationStub>> original
 	) {
 		SeamLayout layout = SeamLayout.of(context.chunkGenerator());
@@ -142,6 +142,6 @@ public abstract class JigsawStructureMixin {
 
 	@Unique
 	private @Nullable ResourceKey<Structure> cubism$key(Structure.GenerationContext context) {
-		return context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getResourceKey((Structure) (Object) this).orElse(null);
+		return context.registryAccess().registryOrThrow(Registries.STRUCTURE).getResourceKey((Structure) (Object) this).orElse(null);
 	}
 }

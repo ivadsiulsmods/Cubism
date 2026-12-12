@@ -61,8 +61,8 @@ public abstract class LocateCommandMixin {
 		Component coordinates = ComponentUtils.wrapInSquareBrackets(Component.translatable("chat.coordinates", shown))
 			.withStyle(
 				s -> s.withColor(ChatFormatting.GREEN)
-					.withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + x + " " + y + " " + z))
-					.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.coordinates.tooltip")))
+					.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + x + " " + y + " " + z))
+					.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip")))
 			);
 		source.sendSuccess(() -> Component.translatable(successMessageKey, foundName, coordinates, distance), false);
 		cir.setReturnValue(distance);

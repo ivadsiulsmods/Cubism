@@ -1,6 +1,7 @@
 package dev.cubism.neoforge;
 
 import dev.cubism.CubismMod;
+import dev.cubism.neoforge.client.ClientPayloads;
 import dev.cubism.network.CubeNetworking;
 import dev.cubism.seam.ItemAim;
 import dev.cubism.time.CubeTime;
@@ -13,6 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -57,7 +59,9 @@ public final class CubismNeoForge {
 		NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> CubismMod.registerCommands(event.getDispatcher()));
 		NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
 			if (event.getLevel() instanceof ServerLevel level) {
-				CubismMod.onChunkLoad(level, event.getChunk());
+				if (event.getChunk() instanceof LevelChunk chunk) {
+					CubismMod.onChunkLoad(level, chunk);
+				}
 			}
 		});
 		NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
@@ -83,17 +87,18 @@ public final class CubismNeoForge {
 
 	/**
 	 * The payloads are optional so that a client without Cubism can still join a server without a cube, as on Fabric.
-	 * {@link ProtocolTask} turns it away from a cube world with a message. The client handlers are in
-	 * {@link dev.cubism.neoforge.client.CubismNeoForgeClient}.
+	 * {@link ProtocolTask} turns it away from a cube world with a message. The client handlers are in {@link ClientPayloads}.
 	 */
 	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
 		PayloadRegistrar registrar = event.registrar("1").optional();
-		registrar.configurationToClient(CubeNetworking.ProtocolPayload.TYPE, CubeNetworking.ProtocolPayload.CODEC);
+		registrar.configurationToClient(CubeNetworking.ProtocolPayload.TYPE, CubeNetworking.ProtocolPayload.CODEC, (payload, context) -> ClientPayloads.protocol(payload, context));
 		registrar.playToServer(CubeNetworking.ItemEyePayload.TYPE, CubeNetworking.ItemEyePayload.CODEC,
 			(payload, context) -> ItemAim.receive(context.player(), payload.sequence(), payload.offset()));
-		registrar.playToClient(CubeNetworking.SeamPayload.TYPE, CubeNetworking.SeamPayload.CODEC);
-		registrar.playToClient(CubeNetworking.MovingBlockPayload.TYPE, CubeNetworking.MovingBlockPayload.CODEC);
-		registrar.playToClient(CubeNetworking.PlanetPayload.TYPE, CubeNetworking.PlanetPayload.CODEC);
+		registrar.playToClient(CubeNetworking.SeamPayload.TYPE, CubeNetworking.SeamPayload.CODEC, (payload, context) -> ClientPayloads.seam(payload));
+		registrar.playToClient(
+			CubeNetworking.MovingBlockPayload.TYPE, CubeNetworking.MovingBlockPayload.CODEC, (payload, context) -> ClientPayloads.movingBlock(payload)
+		);
+		registrar.playToClient(CubeNetworking.PlanetPayload.TYPE, CubeNetworking.PlanetPayload.CODEC, (payload, context) -> ClientPayloads.planet(payload));
 	}
 
 	/** Sends the protocol version while the client configures, or turns away a client without Cubism. */

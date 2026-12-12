@@ -9,6 +9,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
@@ -162,13 +163,14 @@ public final class CubeBiomeMap {
 
 		private Holder<Biome> surfaceBiome(int[] p) {
 			Climate.Sampler c = this.climate;
+			DensityFunction.FunctionContext at = new DensityFunction.SinglePointContext(p[0], p[1], p[2]);
 			Climate.TargetPoint target = Climate.target(
-				c.temperature().sampleValue(p[0], p[1], p[2]),
-				c.humidity().sampleValue(p[0], p[1], p[2]),
-				c.continentalness().sampleValue(p[0], p[1], p[2]),
-				c.erosion().sampleValue(p[0], p[1], p[2]),
+				(float) c.temperature().compute(at),
+				(float) c.humidity().compute(at),
+				(float) c.continentalness().compute(at),
+				(float) c.erosion().compute(at),
 				0.0F,
-				c.weirdness().sampleValue(p[0], p[1], p[2])
+				(float) c.weirdness().compute(at)
 			);
 			return this.rules == null ? this.biomes.getNoiseBiome(target) : this.rules.atCube(p[0], p[1], p[2], target);
 		}

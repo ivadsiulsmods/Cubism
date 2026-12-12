@@ -224,7 +224,7 @@ public final class CubeStructureMap {
 		CubeBiomeMap.Sampler sampler, CubeSettings cube, HolderLookup<StructureSet> sets, MultiNoiseBiomeSource biomes,
 		List<Holder<StructureSet>> open, @Nullable StructureVerifier verifier, boolean wholeCube, BooleanSupplier stop, Hit hit
 	) {
-		ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(sampler.randomState(), sampler.seed(), ChunkPos.ZERO, biomes, sets);
+		ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(sampler.randomState(), sampler.seed(), biomes, sets);
 		SeamLayout layout = SeamLayout.of(cube);
 		StructureMargins.register(state, layout);
 		SeamLayout.withActive(layout, () -> {

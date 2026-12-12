@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -50,22 +51,25 @@ public abstract class ServerGamePacketListenerImplMixin {
 	@WrapOperation(method = "handleUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;useItem(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
 	private InteractionResult cubism$useFromCameraEye(ServerPlayerGameMode gameMode, ServerPlayer player, Level level, ItemStack stack, InteractionHand hand,
 		Operation<InteractionResult> original, @Local(argsOnly = true) ServerboundUseItemPacket packet) {
-		return ItemAim.use(player, packet.sequence(), () -> original.call(gameMode, player, level, stack, hand));
+		return ItemAim.use(player, packet.getSequence(), () -> original.call(gameMode, player, level, stack, hand));
 	}
 
 	/**
 	 * A player crosses a diagonal on its own client. The first movement in the new face region makes the same crossing
 	 * here, so the rest of the check sees a short move.
 	 */
-	@Inject(method = "handlePlayerPositionChange", at = @At("HEAD"))
-	private void cubism$followClientCrossing(
-		double requestedX, double requestedY, double requestedZ, float requestedYRot, float requestedXRot, boolean isOnGround,
-		boolean horizontalCollision, CallbackInfo ci
-	) {
+	@Inject(
+		method = "handleMovePlayer",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V", shift = At.Shift.AFTER)
+	)
+	private void cubism$followClientCrossing(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
 		SeamLayout layout = SeamLayout.of(this.player.level());
 		if (layout == null || this.player.isPassenger()) {
 			return;
 		}
+		double requestedX = packet.getX(this.player.getX());
+		double requestedY = packet.getY(this.player.getY());
+		double requestedZ = packet.getZ(this.player.getZ());
 		int face = SeamInteraction.regionFace(layout, this.player.getX(), this.player.getZ());
 		int toFace = SeamInteraction.regionFace(layout, requestedX, requestedZ);
 		if (face < 0 || toFace < 0 || face == toFace) {
@@ -79,7 +83,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 			((GravityEntityAccess) this.player).cubism$setSpaceFace(face);
 		}
 		Vec3 position = turned.position();
-		this.player.absSnapTo(position.x, position.y, position.z, turned.yRot(), turned.xRot());
+		this.player.absMoveTo(position.x, position.y, position.z, turned.yRot(), turned.xRot());
 		this.player.setDeltaMovement(turned.velocity());
 		this.firstGoodX = this.lastGoodX = position.x;
 		this.firstGoodY = this.lastGoodY = position.y;
@@ -94,14 +98,17 @@ public abstract class ServerGamePacketListenerImplMixin {
 	@Shadow private double vehicleLastGoodZ;
 
 	/** The vehicle that a player steers crosses on that client too, and the server follows the same way. */
-	@Inject(method = "handleMoveVehicle", at = @At("HEAD"))
+	@Inject(
+		method = "handleMoveVehicle",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V", shift = At.Shift.AFTER)
+	)
 	private void cubism$followClientVehicleCrossing(ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
 		SeamLayout layout = SeamLayout.of(this.player.level());
 		Entity vehicle = this.player.getRootVehicle();
 		if (layout == null || vehicle == this.player || SeamCrossing.ridden(vehicle) != this.player) {
 			return;
 		}
-		Vec3 requested = packet.movingTo().position();
+		Vec3 requested = new Vec3(packet.getX(), packet.getY(), packet.getZ());
 		int face = SeamInteraction.regionFace(layout, vehicle.getX(), vehicle.getZ());
 		int toFace = SeamInteraction.regionFace(layout, requested.x, requested.z);
 		if (face < 0 || toFace < 0 || face == toFace) {
@@ -115,7 +122,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 			((GravityEntityAccess) vehicle).cubism$setSpaceFace(face);
 		}
 		Vec3 position = turned.position();
-		vehicle.absSnapTo(position.x, position.y, position.z, turned.yRot(), turned.xRot());
+		vehicle.absMoveTo(position.x, position.y, position.z, turned.yRot(), turned.xRot());
 		vehicle.setDeltaMovement(turned.velocity());
 		this.vehicleFirstGoodX = this.vehicleLastGoodX = position.x;
 		this.vehicleFirstGoodY = this.vehicleLastGoodY = position.y;

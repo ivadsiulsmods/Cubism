@@ -2,6 +2,7 @@ package dev.cubism.worldgen.structure;
 
 import dev.cubism.cube.SeamLayout;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -110,7 +111,7 @@ public final class WholeRooms {
 		if (!(element instanceof SinglePoolElement single)) {
 			return true;
 		}
-		String path = single.getTemplateLocation().getPath();
+		String path = single.template.left().map(ResourceLocation::getPath).orElse("");
 		if (path.contains("/atrium/")) {
 			return true;
 		}

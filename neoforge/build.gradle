@@ -7,7 +7,7 @@ sourceSets {
 	main {
 		java.srcDirs '../common/src/main/java', '../common/src/client/java'
 		resources.srcDirs '../common/src/main/resources', '../common/src/client/resources'
-		java.exclude 'dev/cubism/compat/*/**', 'dev/cubism/client/compat/*/**'
+		java.exclude 'dev/cubism/compat/*/**', 'dev/cubism/client/compat/*/**', 'dev/cubism/neoforge/compat/*/**'
 	}
 }
 

@@ -9,7 +9,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
@@ -24,12 +23,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.equipment.ArmorType;
-import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -46,10 +44,8 @@ public final class GravityLock {
 	public static Holder<Potion> LONG_STEADFAST_POTION;
 
 	// Diamond values with the knockback resistance of netherite.
-	private static final ArmorMaterial HEAVY = new ArmorMaterial(
-		33, Map.of(ArmorType.BOOTS, 3), 10, SoundEvents.ARMOR_EQUIP_NETHERITE, 2.0F, 0.1F,
-		TagKey.create(Registries.ITEM, id("repairs_heavy_boots")), ResourceKey.create(EquipmentAssets.ROOT_ID, id("heavy_boots"))
-	);
+	private static final int DURABILITY_MULTIPLIER = 33;
+	public static Holder<ArmorMaterial> HEAVY;
 	public static Item HEAVY_BOOTS;
 	public static Item HEAVY_UPGRADE_TEMPLATE;
 
@@ -69,16 +65,22 @@ public final class GravityLock {
 	}
 
 	public static void registerItems() {
+		HEAVY = Registry.registerForHolder(BuiltInRegistries.ARMOR_MATERIAL, id("heavy"), new ArmorMaterial(
+			Map.of(ArmorItem.Type.BOOTS, 3), 10, SoundEvents.ARMOR_EQUIP_NETHERITE,
+			() -> Ingredient.of(TagKey.create(Registries.ITEM, id("repairs_heavy_boots"))),
+			List.of(new ArmorMaterial.Layer(id("heavy_boots"))), 2.0F, 0.1F
+		));
 		HEAVY_BOOTS = Registry.register(
 			BuiltInRegistries.ITEM, id("heavy_boots"),
-			new Item(new Item.Properties().humanoidArmor(HEAVY, ArmorType.BOOTS).setId(ResourceKey.create(Registries.ITEM, id("heavy_boots"))))
+			new ArmorItem(HEAVY, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(DURABILITY_MULTIPLIER)))
 		);
 		HEAVY_UPGRADE_TEMPLATE = Registry.register(
 			BuiltInRegistries.ITEM, id("heavy_upgrade_smithing_template"),
 			new SmithingTemplateItem(
-				templateText("applies_to"), templateText("ingredients"), templateText("base_slot_description"), templateText("additions_slot_description"),
-				List.of(ResourceLocation.withDefaultNamespace("container/slot/boots")), List.of(ResourceLocation.withDefaultNamespace("container/slot/ingot")),
-				new Item.Properties().rarity(Rarity.UNCOMMON).setId(ResourceKey.create(Registries.ITEM, id("heavy_upgrade_smithing_template")))
+				templateText("applies_to"), templateText("ingredients"),
+				Component.translatable(Util.makeDescriptionId("upgrade", id("heavy_upgrade"))).withStyle(ChatFormatting.GRAY),
+				templateText("base_slot_description"), templateText("additions_slot_description"),
+				List.of(ResourceLocation.withDefaultNamespace("item/empty_armor_slot_boots")), List.of(ResourceLocation.withDefaultNamespace("item/empty_slot_ingot"))
 			)
 		);
 	}

@@ -104,7 +104,7 @@ public class CubismMod {
 
 	public static void register(ResourceKey<? extends Registry<?>> registry) {
 		if (registry.equals(BuiltInRegistries.FEATURE.key())) {
-			Registry.register(BuiltInRegistries.FEATURE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.CODEC);
+			Registry.register(BuiltInRegistries.FEATURE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "core_cavern"), CoreCavern.FEATURE);
 		} else if (registry.equals(BuiltInRegistries.LOOT_CONDITION_TYPE.key())) {
 			ExtraItemSources.register();
 		} else if (registry.equals(BuiltInRegistries.BLOCK.key())) {

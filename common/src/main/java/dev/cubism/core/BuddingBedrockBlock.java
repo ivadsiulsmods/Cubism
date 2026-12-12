@@ -8,7 +8,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BuddingAmethystBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HeavyCoreBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -46,6 +46,6 @@ public class BuddingBedrockBlock extends Block {
 
 	/** A heavy core in place of air, still water or stone, waterlogged in water. */
 	public static BlockState grown(BlockState replaced) {
-		return Blocks.HEAVY_CORE.defaultBlockState().setValue(HeavyCoreBlock.WATERLOGGED, replaced.getFluidState().is(Fluids.WATER));
+		return Blocks.HEAVY_CORE.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, replaced.getFluidState().is(Fluids.WATER));
 	}
 }

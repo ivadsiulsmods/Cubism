@@ -12,7 +12,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BlockColumn;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
-import net.minecraft.world.level.levelgen.material.MaterialSystem;
+import net.minecraft.world.level.levelgen.SurfaceSystem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,18 +28,18 @@ import org.spongepowered.asm.mixin.injection.At;
  * stretched a tall hoodoo into a wall over the edge. With the taper, a shape near an edge slopes down and ends whole on
  * its own face.
  */
-@Mixin(MaterialSystem.class)
-public abstract class MaterialSystemMixin {
+@Mixin(SurfaceSystem.class)
+public abstract class SurfaceSystemMixin {
 	/** Blocks in from an edge over which the height of an iceberg or a hoodoo goes from nothing to its vanilla value. */
 	@Unique
 	private static final double TAPER = 16.0;
 
 	@WrapOperation(
 		method = "buildSurface",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/material/MaterialSystem;erodedBadlandsExtension(Lnet/minecraft/world/level/chunk/BlockColumn;IIILnet/minecraft/world/level/LevelHeightAccessor;)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/SurfaceSystem;erodedBadlandsExtension(Lnet/minecraft/world/level/chunk/BlockColumn;IIILnet/minecraft/world/level/LevelHeightAccessor;)V")
 	)
 	private void cubism$hoodoosOnOwnGround(
-		MaterialSystem system, BlockColumn column, int x, int z, int height, LevelHeightAccessor heights, Operation<Void> original,
+		SurfaceSystem system, BlockColumn column, int x, int z, int height, LevelHeightAccessor heights, Operation<Void> original,
 		@Local(argsOnly = true) WorldGenerationContext context
 	) {
 		cubism$inWedge(context, column, x, z, height, wedge -> original.call(system, wedge, x, z, height, heights));
@@ -47,10 +47,10 @@ public abstract class MaterialSystemMixin {
 
 	@WrapOperation(
 		method = "buildSurface",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/material/MaterialSystem;frozenOceanExtension(ILnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/chunk/BlockColumn;Lnet/minecraft/core/BlockPos$MutableBlockPos;III)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/SurfaceSystem;frozenOceanExtension(ILnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/chunk/BlockColumn;Lnet/minecraft/core/BlockPos$MutableBlockPos;III)V")
 	)
 	private void cubism$icebergsOnOwnGround(
-		MaterialSystem system, int minSurface, Biome biome, BlockColumn column, BlockPos.MutableBlockPos pos, int x, int z, int height,
+		SurfaceSystem system, int minSurface, Biome biome, BlockColumn column, BlockPos.MutableBlockPos pos, int x, int z, int height,
 		Operation<Void> original, @Local(argsOnly = true) WorldGenerationContext context
 	) {
 		cubism$inWedge(context, column, x, z, height, wedge -> original.call(system, minSurface, biome, wedge, pos, x, z, height));

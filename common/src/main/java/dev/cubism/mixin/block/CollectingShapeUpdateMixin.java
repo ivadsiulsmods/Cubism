@@ -14,11 +14,11 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class CollectingShapeUpdateMixin {
 	@WrapOperation(
 		method = "runNext",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/redstone/NeighborUpdater;executeShapeUpdate(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/Direction;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)V")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/redstone/NeighborUpdater;executeShapeUpdate(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;II)V")
 	)
 	private void cubism$shapeAcrossSeam(
-		LevelAccessor level, Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int flags, int limit, Operation<Void> original
+		LevelAccessor level, Direction direction, BlockState neighborState, BlockPos pos, BlockPos neighborPos, int flags, int limit, Operation<Void> original
 	) {
-		SeamUpdates.shapeUpdate(level, direction, pos, neighborPos, neighborState, flags, limit, original);
+		SeamUpdates.shapeUpdate(level, direction, neighborState, pos, neighborPos, flags, limit, original);
 	}
 }

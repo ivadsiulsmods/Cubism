@@ -36,8 +36,8 @@ public abstract class SpaceChunksMixin {
 		RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk, CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir
 	) {
 		if (this.cubism$empty(chunk.getPos())) {
-			Holder<Biome> nothing = structureManager.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
-			chunk.fillBiomesFromNoise((x, y, z) -> nothing);
+			Holder<Biome> nothing = structureManager.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.THE_VOID);
+			chunk.fillBiomesFromNoise((x, y, z, sampler) -> nothing, randomState.sampler());
 			cir.setReturnValue(CompletableFuture.completedFuture(chunk));
 		}
 	}

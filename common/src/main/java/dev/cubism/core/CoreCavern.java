@@ -1,18 +1,17 @@
 package dev.cubism.core;
 
-import com.mojang.serialization.MapCodec;
 import dev.cubism.cube.SeamLayout;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BuddingAmethystBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
  * The face of the inner bedrock cube. The caves of the terrain reach down to it (see {@code CubeCoreFloorFunction}),
@@ -26,8 +25,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
  * That core is not stored, so only the loose bedrock over the floor is cleared and the budding bedrock spots on its
  * edges and corners are placed.
  */
-public record CoreCavern() implements Feature {
-	public static final MapCodec<CoreCavern> CODEC = MapCodec.unit(CoreCavern::new);
+public final class CoreCavern extends Feature<NoneFeatureConfiguration> {
+	public static final CoreCavern FEATURE = new CoreCavern();
 
 	/**
 	 * The cube face is the second block of the vanilla bedrock band, and the vanilla rule scatters the rest of the band
@@ -77,13 +76,14 @@ public record CoreCavern() implements Feature {
 	/** The bedrock floor of vanilla reaches this many blocks over the core, see AboveBottomAnchorMixin. */
 	private static final int LOOSE_BEDROCK = 5;
 
-	@Override
-	public MapCodec<CoreCavern> codec() {
-		return CODEC;
+	private CoreCavern() {
+		super(NoneFeatureConfiguration.CODEC);
 	}
 
 	@Override
-	public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
+	public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+		WorldGenLevel level = context.level();
+		BlockPos origin = context.origin();
 		SeamLayout layout = SeamLayout.of(level.getLevel());
 		if (layout == null || !layout.inRegion(origin.getX(), origin.getZ())) {
 			return false;

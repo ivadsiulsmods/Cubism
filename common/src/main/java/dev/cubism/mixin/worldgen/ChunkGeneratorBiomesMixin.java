@@ -2,18 +2,19 @@ package dev.cubism.mixin.worldgen;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(ChunkGenerator.class)
+@Mixin(NoiseBasedChunkGenerator.class)
 public abstract class ChunkGeneratorBiomesMixin {
 	/**
 	 * A chunk samples its biomes from its {@link SeamLayout#generationFloor}, and the cleared part under it takes the
@@ -22,20 +23,34 @@ public abstract class ChunkGeneratorBiomesMixin {
 	 */
 	@WrapOperation(
 		method = "doCreateBiomes",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/BiomeSource;createResolverForChunk(Lnet/minecraft/world/level/biome/Climate$Sampler;IIIIII)Lnet/minecraft/world/level/biome/BiomeResolver;")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccess;fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;Lnet/minecraft/world/level/biome/Climate$Sampler;)V")
 	)
-	private BiomeResolver cubism$biomesFromGenerationFloor(
-		BiomeSource source, Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ, int sizeX, int sizeY, int sizeZ,
-		Operation<BiomeResolver> original, @Local(argsOnly = true) ChunkAccess chunk
-	) {
+	private void cubism$biomesFromGenerationFloor(ChunkAccess chunk, BiomeResolver resolver, Climate.Sampler sampler, Operation<Void> original) {
 		SeamLayout layout = SeamLayout.of((ChunkGenerator) (Object) this);
 		int floor = layout == null ? Integer.MIN_VALUE : layout.generationFloor(chunk.getPos());
-		if (floor == Integer.MIN_VALUE || QuartPos.fromBlock(floor) <= minQuartY) {
-			return original.call(source, sampler, minQuartX, minQuartY, minQuartZ, sizeX, sizeY, sizeZ);
+		int from = QuartPos.fromBlock(floor);
+		int top = QuartPos.fromBlock(chunk.getMaxBuildHeight());
+		if (floor == Integer.MIN_VALUE || from <= QuartPos.fromBlock(chunk.getMinBuildHeight())) {
+			original.call(chunk, resolver, sampler);
+			return;
 		}
-		int top = minQuartY + sizeY;
-		int from = Math.min(QuartPos.fromBlock(floor), top - 1);
-		BiomeResolver resolver = original.call(source, sampler, minQuartX, from, minQuartZ, sizeX, top - from, sizeZ);
-		return (x, y, z) -> resolver.getNoiseBiome(x, Math.max(y, from), z);
+		int lowest = Math.min(from, top - 1);
+		int minX = QuartPos.fromBlock(chunk.getPos().getMinBlockX());
+		int minZ = QuartPos.fromBlock(chunk.getPos().getMinBlockZ());
+		// Each column under the floor repeats its lowest sampled biome, so it is sampled once.
+		@SuppressWarnings("unchecked")
+		Holder<Biome>[] lowestRow = new Holder[16];
+		original.call(chunk, (BiomeResolver) (x, y, z, climate) -> {
+			if (y >= lowest) {
+				return resolver.getNoiseBiome(x, y, z, climate);
+			}
+			int column = ((x - minX) & 3) * 4 + ((z - minZ) & 3);
+			Holder<Biome> biome = lowestRow[column];
+			if (biome == null) {
+				biome = resolver.getNoiseBiome(x, lowest, z, climate);
+				lowestRow[column] = biome;
+			}
+			return biome;
+		}, sampler);
 	}
 }

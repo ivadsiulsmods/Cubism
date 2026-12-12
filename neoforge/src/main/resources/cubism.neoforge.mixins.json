@@ -1,14 +1,12 @@
 {
 	"required": true,
 	"package": "dev.cubism.neoforge.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"EntityMixin"
 	],
 	"client": [
 		"ClientPacketListenerMixin",
-		"EnhancedBlockModelLighterMixin",
-		"FullFaceCalculatorMixin",
 		"MinecraftMixin"
 	],
 	"injectors": {

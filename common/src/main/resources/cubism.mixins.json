@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "dev.cubism.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"block.CollectingNeighborUpdaterMixin",
 		"block.CollectingShapeUpdateMixin",
@@ -95,12 +95,12 @@
 		"worldgen.UniformHeightAccessor",
 		"worldgen.ChunkGeneratorAccessor",
 		"worldgen.ChunkGeneratorBiomesMixin",
-		"worldgen.FeaturePlacerMixin",
+		"worldgen.ConfiguredFeatureMixin",
 		"worldgen.HeightRangePlacementMixin",
 		"worldgen.NoiseBasedCountPlacementMixin",
 		"worldgen.NoiseStateProviderMixin",
 		"worldgen.NoiseThresholdCountPlacementMixin",
-		"worldgen.MaterialSystemMixin",
+		"worldgen.SurfaceSystemMixin",
 		"worldgen.MinecraftServerMixin",
 		"worldgen.MonsterRoomFeatureMixin",
 		"worldgen.MultiNoiseBiomeSourceMixin",

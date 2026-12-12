@@ -44,8 +44,7 @@ public abstract class ChunkGeneratorStructureStateMixin {
 		SeamLayout layout = StructureMargins.layout(state);
 		if (layout != null && layout.nether && NetherComplexes.isComplex(structureSet.value())) {
 			return CompletableFuture.completedFuture(
-				NetherComplexes.positions(layout, state.getLevelSeed(), structureSet.value(), this.biomeSource.createResolver(
-					state.randomState().sampler())));
+				NetherComplexes.positions(layout, state.getLevelSeed(), structureSet.value(), this.biomeSource, state.randomState().sampler()));
 		}
 		if (layout == null || !structureSet.is(BuiltinStructureSets.STRONGHOLDS)) {
 			return rings;

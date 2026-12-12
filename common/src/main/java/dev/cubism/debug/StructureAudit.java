@@ -9,6 +9,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -156,7 +157,7 @@ public final class StructureAudit {
 
 	private static String name(StructurePiece piece) {
 		if (piece instanceof PoolElementStructurePiece pool && pool.getElement() instanceof SinglePoolElement single) {
-			return single.getTemplateLocation().toString();
+			return single.template.left().map(ResourceLocation::toString).orElse(single.toString());
 		}
 		return String.valueOf(BuiltInRegistries.STRUCTURE_PIECE.getKey(piece.getType()));
 	}

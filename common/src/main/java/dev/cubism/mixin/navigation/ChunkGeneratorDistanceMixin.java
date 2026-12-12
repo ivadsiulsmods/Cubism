@@ -66,7 +66,7 @@ public abstract class ChunkGeneratorDistanceMixin {
 		return SeamLayout.withActive(layout, () -> {
 			Pair<BlockPos, Holder<Structure>> ring = others.isEmpty() ? null
 				: original.call(level, HolderSet.direct(others), pos, maxSearchRadius, createReference);
-			if (spread.isEmpty() || !level.getServer().getWorldGenSettings().options().generateStructures()) {
+			if (spread.isEmpty() || !level.getServer().getWorldData().worldGenOptions().generateStructures()) {
 				return ring;
 			}
 			Pair<BlockPos, Holder<Structure>> found = CubeStructureSearch.nearest(

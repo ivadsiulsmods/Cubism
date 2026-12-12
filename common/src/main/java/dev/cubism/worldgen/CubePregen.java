@@ -12,6 +12,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -113,7 +114,7 @@ public final class CubePregen {
 	 */
 	public static Vec3i[] viewAxes(Direction spawnFace) {
 		Vec3i n = spawnFace.getNormal();
-		Vec3i a = Arrays.stream(Direction.values()).map(Direction::getUnitVec3i)
+		Vec3i a = Arrays.stream(Direction.values()).map(Direction::getNormal)
 			.filter(axis -> axis.getX() * n.getX() + axis.getY() * n.getY() + axis.getZ() * n.getZ() == 0).findFirst().orElseThrow();
 		return new Vec3i[] {a, a.cross(n)};
 	}
@@ -232,7 +233,7 @@ public final class CubePregen {
 		ServerChunkCache chunks = this.level.getChunkSource();
 		ChunkMapAccessor chunkMap = (ChunkMapAccessor) chunks.chunkMap;
 		this.inFlight.removeIf(pos -> {
-			ChunkHolder holder = chunks.chunkMap.getUpdatingChunkIfPresent(pos.toLong());
+			ChunkHolder holder = chunks.chunkMap.getVisibleChunkIfPresent(pos.toLong());
 			if (holder != null && holder.getTickingChunk() != null) {
 				chunks.removeRegionTicket(TICKET, pos, TICKET_RADIUS, pos);
 				Progress tracked = progress;
@@ -246,7 +247,7 @@ public final class CubePregen {
 			return false;
 		});
 		this.unloading.removeIf(pos -> {
-			if (chunks.chunkMap.getUpdatingChunkIfPresent(pos.toLong()) == null && !chunkMap.cubism$pendingUnloads().containsKey(pos.toLong())) {
+			if (chunks.chunkMap.getVisibleChunkIfPresent(pos.toLong()) == null && !chunkMap.cubism$pendingUnloads().containsKey(pos.toLong())) {
 				this.done++;
 				return true;
 			}
@@ -265,7 +266,7 @@ public final class CubePregen {
 		// Chunks still waiting for their save held the server after this, and the chunk loads of the first player
 		// waited behind them.
 		if (this.written == null) {
-			this.written = chunks.chunkMap.synchronize(true);
+			this.written = ((IOWorker) chunks.chunkMap.chunkScanner()).synchronize(true);
 		}
 		return this.written.isDone();
 	}
@@ -312,7 +313,8 @@ public final class CubePregen {
 				byte[] faceStatus = this.status[face];
 				for (int i = 0; i < this.side; i++) {
 					for (int j = 0; j < this.side; j++) {
-						ChunkStatus latest = chunks.chunkMap.getLatestStatus(ChunkPos.asLong(minX + i, minZ + j));
+						ChunkHolder holder = chunks.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(minX + i, minZ + j));
+						ChunkStatus latest = holder == null ? null : holder.getLatestStatus();
 						if (latest != null) {
 							int index = i * this.side + j;
 							faceStatus[index] = (byte) Math.max(faceStatus[index], latest.getIndex() + 1);

@@ -11,7 +11,6 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.datafix.DataFixers;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -66,9 +65,9 @@ public final class StructureVerifier {
 		this.heights = heights;
 		// The generator is new because it keeps the sea level of the first layout that it sees.
 		this.generator = new NoiseBasedChunkGenerator(biomes, settings);
-		RandomState random = RandomState.create(noises, seed, settings.value());
+		RandomState random = RandomState.create(settings.value(), noises, seed);
 		SeamRandomState.setUp(random, cube, this.layout, settings.value(), biomes);
-		this.state = ChunkGeneratorStructureState.createForNormal(random, seed, ChunkPos.ZERO, biomes, sets);
+		this.state = ChunkGeneratorStructureState.createForNormal(random, seed, biomes, sets);
 		StructureMargins.register(this.state, this.layout);
 	}
 
