@@ -33,7 +33,7 @@ public abstract class PistonStructureResolverMixin {
 	) {
 		boolean pushable = original.call(state, level, pos, direction, allowDestroyable, connectionDirection);
 		// A block that pops when pushed does not move.
-		if (!pushable || state.isAir() || allowDestroyable && state.getPistonPushReaction() == PushReaction.POPPED
+		if (!pushable || state.isAir() || allowDestroyable && state.getPistonPushReaction() == PushReaction.DESTROY
 			|| !(level instanceof ServerLevel serverLevel)) {
 			return pushable;
 		}

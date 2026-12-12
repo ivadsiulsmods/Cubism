@@ -4,7 +4,7 @@ import dev.cubism.client.SeamClient;
 import dev.cubism.seam.SeamStates;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;

@@ -583,6 +583,11 @@ public final class SeamLayout {
 		return this.motions[fromFace][toFace];
 	}
 
+	private static Vector3i rotated(OctahedralGroup group, int x, int y, int z) {
+		org.joml.Vector3f v = group.transformation().transform(new org.joml.Vector3f(x, y, z));
+		return new Vector3i(Math.round(v.x), Math.round(v.y), Math.round(v.z));
+	}
+
 	/** The block rotation of the face motion between two faces, for shapes that turn about the block center. */
 	public OctahedralGroup blockRotation(int fromFace, int toFace) {
 		OctahedralGroup cached = this.blockRotations[fromFace][toFace];
@@ -591,9 +596,9 @@ public final class SeamLayout {
 		}
 		int[] m = this.motion(fromFace, toFace);
 		for (OctahedralGroup group : OctahedralGroup.values()) {
-			Vector3i x = group.rotate(new Vector3i(1, 0, 0));
-			Vector3i y = group.rotate(new Vector3i(0, 1, 0));
-			Vector3i z = group.rotate(new Vector3i(0, 0, 1));
+			Vector3i x = rotated(group, 1, 0, 0);
+			Vector3i y = rotated(group, 0, 1, 0);
+			Vector3i z = rotated(group, 0, 0, 1);
 			if (x.x == m[0] && x.y == m[3] && x.z == m[6] && y.x == m[1] && y.y == m[4] && y.z == m[7] && z.x == m[2] && z.y == m[5] && z.z == m[8]) {
 				this.blockRotations[fromFace][toFace] = group;
 				return group;

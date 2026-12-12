@@ -57,7 +57,7 @@ The overworld and the Nether are finite. Some structures are not sure to generat
 - **Sea items.** The fisherman sells prismarine shards, prismarine crystals, sponge and the heart of the sea.
 - **Wind items.** The weaponsmith sells wind charges. The breeze rod is a gift to the hero of the village.
 - **Pottery sherds.** The mason gives a sherd to the hero of the village. The wandering trader sells one.
-- **Wandering trader.** Each trader also sells an echo shard, and a sniffer egg or nautilus armor.
+- **Wandering trader.** Each trader also sells an echo shard and a sniffer egg.
 
 Trial keys, camels and the maps found in chests have no new source.
 

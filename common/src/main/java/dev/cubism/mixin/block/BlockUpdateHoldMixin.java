@@ -5,14 +5,12 @@ import dev.cubism.seam.SeamInteraction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockUpdateHoldMixin {
 	@Inject(method = "handleNeighborChanged", at = @At("HEAD"), cancellable = true)
-	private void cubism$holdNeighborChange(Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston, CallbackInfo ci) {
+	private void cubism$holdNeighborChange(Level level, BlockPos pos, Block block, BlockPos fromPos, boolean movedByPiston, CallbackInfo ci) {
 		if (cubism$ownerMissing(level, pos)) {
 			ci.cancel();
 		}
@@ -38,8 +36,7 @@ public abstract class BlockUpdateHoldMixin {
 
 	@Inject(method = "updateShape", at = @At("HEAD"), cancellable = true)
 	private void cubism$holdShapeUpdate(
-		LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random,
-		CallbackInfoReturnable<BlockState> cir
+		Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos, CallbackInfoReturnable<BlockState> cir
 	) {
 		if (cubism$ownerMissing(level, pos)) {
 			cir.setReturnValue((BlockState) (Object) this);

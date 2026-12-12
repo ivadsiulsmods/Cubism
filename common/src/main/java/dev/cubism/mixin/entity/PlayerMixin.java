@@ -51,19 +51,11 @@ public abstract class PlayerMixin extends LivingEntity {
 	 * An entity across a seam is stored in another face region, but the player reaches it where it shows. The call
 	 * again with the shown box runs this check once more, where the box is already in the region of the player.
 	 */
-	@Inject(method = "isWithinEntityInteractionRange(Lnet/minecraft/world/phys/AABB;D)Z", at = @At("RETURN"), cancellable = true)
+	@Inject(method = "canInteractWithEntity(Lnet/minecraft/world/phys/AABB;D)Z", at = @At("RETURN"), cancellable = true)
 	private void cubism$entityReachAcrossSeams(AABB box, double buffer, CallbackInfoReturnable<Boolean> cir) {
 		AABB shown = cir.getReturnValueZ() ? null : this.cubism$shownBox(box);
 		if (shown != null) {
-			cir.setReturnValue(((Player) (Object) this).isWithinEntityInteractionRange(shown, buffer));
-		}
-	}
-
-	@Inject(method = "isWithinAttackRange", at = @At("RETURN"), cancellable = true)
-	private void cubism$attackReachAcrossSeams(ItemStack weapon, AABB box, double buffer, CallbackInfoReturnable<Boolean> cir) {
-		AABB shown = cir.getReturnValueZ() ? null : this.cubism$shownBox(box);
-		if (shown != null) {
-			cir.setReturnValue(((Player) (Object) this).isWithinAttackRange(weapon, shown, buffer));
+			cir.setReturnValue(((Player) (Object) this).canInteractWithEntity(shown, buffer));
 		}
 	}
 

@@ -45,7 +45,7 @@ public abstract class BlockItemMixin {
 			}
 			int[] m = layout.motion(face, other);
 			VoxelShape moved = Shapes.empty();
-			for (AABB box : shape.move(pos).toAabbs()) {
+			for (AABB box : shape.move(pos.getX(), pos.getY(), pos.getZ()).toAabbs()) {
 				moved = Shapes.or(moved, Shapes.create(new AABB(SeamInteraction.move(m, box.getMinPosition()), SeamInteraction.move(m, box.getMaxPosition()))));
 			}
 			if (!level.isUnobstructed(null, moved)) {

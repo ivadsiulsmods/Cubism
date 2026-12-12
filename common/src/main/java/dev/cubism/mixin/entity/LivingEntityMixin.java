@@ -105,7 +105,7 @@ public abstract class LivingEntityMixin extends Entity {
 		Vec3 space = SeamCrossing.spacePull(layout, this);
 		if (space != null) {
 			if (!this.isNoGravity() && !((LivingEntity) (Object) this).hasEffect(MobEffects.LEVITATION) && !((Object) this instanceof Player player && player.getAbilities().flying)) {
-				double gravity = this.getEffectiveGravity();
+				double gravity = this.cubism$effectiveGravity();
 				this.setDeltaMovement(this.getDeltaMovement().add(gravity * space.x * 0.91, gravity * (space.y + 1.0) * 0.98, gravity * space.z * 0.91));
 			}
 			// With no pull left a body has nothing to push against, so jump rises and sneak sinks, as when swimming. Up is
@@ -135,7 +135,15 @@ public abstract class LivingEntityMixin extends Entity {
 		if (direction == null || !this.level().noCollision(this, this.getBoundingBox().expandTowards(direction.scale(EDGE_GRAVITY_GROUND_GAP)))) {
 			return;
 		}
-		double gravity = this.getEffectiveGravity();
+		double gravity = this.cubism$effectiveGravity();
 		this.setDeltaMovement(this.getDeltaMovement().add(gravity * direction.x * 0.91, gravity * (direction.y + 1.0) * 0.98, gravity * direction.z * 0.91));
+	}
+
+	/** The gravity of vanilla travel: slow falling caps it on the way down. */
+	@Unique
+	private double cubism$effectiveGravity() {
+		double gravity = this.getGravity();
+		LivingEntity self = (LivingEntity) (Object) this;
+		return this.getDeltaMovement().y <= 0.0 && self.hasEffect(MobEffects.SLOW_FALLING) ? Math.min(gravity, 0.01) : gravity;
 	}
 }

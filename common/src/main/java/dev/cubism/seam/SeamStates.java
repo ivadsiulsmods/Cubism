@@ -113,7 +113,7 @@ public final class SeamStates {
 		BlockState turned = turnProperties(state, m);
 		if (turned != null) {
 			OctahedralGroup rotation = layout.blockRotation(fromFace, toFace);
-			VoxelShape expected = Shapes.rotate(shape(state), rotation);
+			VoxelShape expected = TurnedShapes.rotate(shape(state), rotation);
 			if (!Shapes.joinIsNotEmpty(expected, shape(turned), BooleanOp.NOT_SAME)) {
 				return turned;
 			}

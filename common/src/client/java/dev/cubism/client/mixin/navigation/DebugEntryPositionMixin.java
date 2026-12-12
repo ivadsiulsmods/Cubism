@@ -51,7 +51,7 @@ public abstract class DebugEntryPositionMixin {
 		int[] block = new int[3];
 		layout.toCube(face, feet.getX(), feet.getY(), feet.getZ(), block);
 		Direction facing = camera.getDirection();
-		Direction cubeFacing = Direction.getApproximateNearest(
+		Direction cubeFacing = Direction.getNearest(
 			m[0] * facing.getStepX() + m[2] * facing.getStepZ(),
 			m[3] * facing.getStepX() + m[5] * facing.getStepZ(),
 			m[6] * facing.getStepX() + m[8] * facing.getStepZ()

@@ -2,18 +2,18 @@
   "type": "minecraft:gift",
   "pools": [
     {
+      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
           "name": "minecraft:clay"
         }
       ],
-      "rolls": 1
+      "rolls": 1.0
     },
     {
-      "condition": {
-        "type": "cubism:extra_item_sources"
-      },
+      "rolls": 1,
+      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
@@ -96,7 +96,11 @@
           "name": "minecraft:howl_pottery_sherd"
         }
       ],
-      "rolls": 1
+      "conditions": [
+        {
+          "condition": "cubism:extra_item_sources"
+        }
+      ]
     }
   ],
   "random_sequence": "minecraft:gameplay/hero_of_the_village/mason_gift"

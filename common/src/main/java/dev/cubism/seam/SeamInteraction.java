@@ -83,10 +83,10 @@ public final class SeamInteraction {
 			}
 			int[] back = layout.motion(ownerFace, face);
 			Vec3 normal = rotate(back, Vec3.atLowerCornerOf(hit.getDirection().getNormal()));
-			return new BlockHitResult(move(back, hit.getLocation()), Direction.getApproximateNearest(normal.x, normal.y, normal.z), pos.immutable(), hit.isInside());
+			return new BlockHitResult(move(back, hit.getLocation()), Direction.getNearest(normal.x, normal.y, normal.z), pos.immutable(), hit.isInside());
 		}, c -> {
 			Vec3 delta = c.getFrom().subtract(c.getTo());
-			return BlockHitResult.miss(c.getTo(), Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(c.getTo()));
+			return BlockHitResult.miss(c.getTo(), Direction.getNearest(delta.x, delta.y, delta.z), BlockPos.containing(c.getTo()));
 		});
 	}
 
@@ -118,7 +118,7 @@ public final class SeamInteraction {
 		int[] m = layout.motionBetween(pos.getX(), owner[0]);
 		Vec3 location = move(m, block.getLocation());
 		Vec3 normal = rotate(m, Vec3.atLowerCornerOf(block.getDirection().getNormal()));
-		Direction direction = Direction.getApproximateNearest(normal.x, normal.y, normal.z);
+		Direction direction = Direction.getNearest(normal.x, normal.y, normal.z);
 		return new BlockHitResult(location, direction, new BlockPos(owner[0], owner[1], owner[2]), block.isInside());
 	}
 
@@ -226,7 +226,7 @@ public final class SeamInteraction {
 
 	public static Direction rotate(int[] m, Direction direction) {
 		Vec3 v = rotate(m, Vec3.atLowerCornerOf(direction.getNormal()));
-		return Direction.getApproximateNearest(v.x, v.y, v.z);
+		return Direction.getNearest(v.x, v.y, v.z);
 	}
 
 	/**

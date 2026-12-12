@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.math.OctahedralGroup;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
+import dev.cubism.seam.TurnedShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockCollisions;
@@ -90,6 +91,6 @@ public abstract class BlockCollisionsMixin {
 			return original.call(context, state, getter, pos);
 		}
 		VoxelShape shape = original.call(context, state, getter, new BlockPos(this.owner[0], this.owner[1], this.owner[2]));
-		return shape == Shapes.block() || shape.isEmpty() ? shape : Shapes.rotate(shape, this.ownerRotation);
+		return shape == Shapes.block() || shape.isEmpty() ? shape : TurnedShapes.rotate(shape, this.ownerRotation);
 	}
 }

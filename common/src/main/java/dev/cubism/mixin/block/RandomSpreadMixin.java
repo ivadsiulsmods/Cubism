@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.GrassBlock;
 import net.minecraft.world.level.block.MushroomBlock;
-import net.minecraft.world.level.block.SpreadingSnowyBlock;
+import net.minecraft.world.level.block.SpreadingSnowyDirtBlock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * so grass spread onto covered dirt and passed over open dirt. The position becomes the one on the next face, where
  * the test and the new block use that face's own up.
  */
-@Mixin({SpreadingSnowyBlock.class, MushroomBlock.class, GrassBlock.class})
+@Mixin({SpreadingSnowyDirtBlock.class, MushroomBlock.class, GrassBlock.class})
 public abstract class RandomSpreadMixin {
 	@ModifyExpressionValue(method = {"randomTick", "performBonemeal"}, require = 1, allow = 2, at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;offset(III)Lnet/minecraft/core/BlockPos;"))
 	private BlockPos cubism$spreadAcross(BlockPos target, @Local(argsOnly = true) ServerLevel level) {

@@ -4,7 +4,6 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -84,18 +83,13 @@ public record TurnedContainer(WorldlyContainer container, int[] motion) implemen
 	}
 
 	@Override
-	public void startOpen(ContainerUser containerUser) {
-		this.container.startOpen(containerUser);
+	public void startOpen(Player player) {
+		this.container.startOpen(player);
 	}
 
 	@Override
-	public void stopOpen(ContainerUser containerUser) {
-		this.container.stopOpen(containerUser);
-	}
-
-	@Override
-	public List<ContainerUser> getEntitiesWithContainerOpen() {
-		return this.container.getEntitiesWithContainerOpen();
+	public void stopOpen(Player player) {
+		this.container.stopOpen(player);
 	}
 
 	@Override

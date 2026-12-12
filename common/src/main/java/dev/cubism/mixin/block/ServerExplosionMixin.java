@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +28,7 @@ import java.util.Map;
  * into the region of the explosion, and the push turns back into the region of each entity. Blocks across the seam
  * break through the server reads and writes of {@link LevelMixin}.
  */
-@Mixin(ServerExplosion.class)
+@Mixin(Explosion.class)
 public abstract class ServerExplosionMixin {
 	@Shadow @Final private ServerLevel level;
 	@Shadow @Final private Vec3 center;
@@ -57,7 +57,7 @@ public abstract class ServerExplosionMixin {
 		return layout == null ? origin : SeamInteraction.intoRegionOf(layout, origin, this.center.x, this.center.z);
 	}
 
-	@WrapOperation(method = "hurtEntities*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/ServerExplosion;getSeenPercent(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)F"))
+	@WrapOperation(method = "hurtEntities*", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Explosion;getSeenPercent(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)F"))
 	private float cubism$exposureInEntityRegion(Vec3 center, Entity entity, Operation<Float> original) {
 		SeamLayout layout = SeamLayout.of(this.level);
 		return original.call(layout == null ? center : SeamInteraction.intoRegionOf(layout, center, entity.getX(), entity.getZ()), entity);

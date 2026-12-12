@@ -903,7 +903,7 @@ public final class SeamRenderer {
 			return 0.0F;
 		}
 		int[] r = layout.rotation(region);
-		Direction across = Direction.getApproximateNearest(
+		Direction across = Direction.getNearest(
 			r[0] * edge.x + r[1] * edge.y + r[2] * edge.z, r[3] * edge.x + r[4] * edge.y + r[5] * edge.z, r[6] * edge.x + r[7] * edge.y + r[8] * edge.z);
 		int other = SeamLayout.indexOf(across);
 		if (other < region) {

@@ -110,7 +110,7 @@ public final class SeamLight {
 	 */
 	private static void check(LevelLightEngine engine, ChunkAccess chunk, BlockPos pos) {
 		BlockState state = chunk.getBlockState(pos);
-		if (state.getLightDampening() < 15 || state.getLightEmission() > 0) {
+		if (state.getLightBlock(chunk, pos) < 15 || state.getLightEmission() > 0) {
 			engine.checkBlock(pos.immutable());
 		}
 	}
