@@ -1,6 +1,8 @@
 // The mods that Cubism supports, compiled against only. The mod works without them, and their mixins apply only when
 // they are loaded.
 def compatMods = [
+	[id: 'sodium', version: sodium_version, nested: true],
+	[id: 'iris', version: iris_version],
 	[id: 'create', version: create_version],
 	[id: 'sable', version: sable_version],
 	[id: 'create-aeronautics', version: aeronautics_version],

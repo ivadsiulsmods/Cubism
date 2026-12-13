@@ -21,7 +21,9 @@ To play, select the **Cubism** world type when you create a world. The mod must 
 
 ## Mod support
 
-This version includes compatibility for Create 6.0.10, Create Aeronautics 1.3.3 with Sable 2.0.6, Chunky, Simple Voice Chat, Entity Culling, Sound Physics Remastered, Xaero's Minimap, Xaero's World Map, and Lithostitched. Cubism does not work with Create Cosmonautics, Sodium, Embeddium, Iris or Oculus, and NeoForge refuses to start with them.
+This version includes compatibility for Sodium 0.8, Iris 1.8.14, Create 6.0.10, Create Aeronautics 1.3.3 with Sable 2.0.6, Chunky, Simple Voice Chat, Entity Culling, Sound Physics Remastered, Xaero's Minimap, Xaero's World Map, and Lithostitched. Cubism does not work with Create Cosmonautics, Embeddium or Sodium before 0.8, and NeoForge refuses to start with them. Oculus has no version for Minecraft 1.21.1. Use Iris for shader packs.
+
+Sodium 0.8.15 does not start with the Veil in Sable 2.0.6, so for now you cannot use Sodium together with Create Aeronautics.
 
 In this version, every face uses the light of the face you stand on, and the clouds are hidden while you are on the cube.
 

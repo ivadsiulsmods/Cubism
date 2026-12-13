@@ -32,6 +32,7 @@
 		"render.EntityRendererMixin",
 		"render.LevelRendererAccessor",
 		"render.LevelRendererMixin",
+		"render.LevelRendererTerrainMixin",
 		"render.LivingEntityRendererMixin",
 		"render.ItemPickupParticleMixin",
 		"render.ParticleEngineMixin",

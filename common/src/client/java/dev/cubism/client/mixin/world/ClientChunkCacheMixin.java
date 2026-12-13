@@ -167,6 +167,9 @@ public abstract class ClientChunkCacheMixin implements SeamChunkCacheAccess {
 		}
 		chunk.replaceWithPacketData(buffer, tag, blockEntities);
 		this.level.onChunkLoaded(pos);
+		if (SeamClient.SODIUM) {
+			dev.cubism.client.compat.sodium.SodiumLink.blockData(this.level, chunkX, chunkZ);
+		}
 		SeamRenderer.onChunkLoaded(pos);
 		SeamRenderer.markAcrossSeamsDirty(pos);
 		cir.setReturnValue(chunk);

@@ -30,6 +30,12 @@ config = "cubism.client.mixins.json"
 config = "cubism.neoforge.mixins.json"
 
 [[mixins]]
+config = "cubism.compat.sodium.mixins.json"
+
+[[mixins]]
+config = "cubism.compat.iris.mixins.json"
+
+[[mixins]]
 config = "cubism.compat.create.mixins.json"
 
 [[mixins]]
@@ -87,10 +93,10 @@ reason = "Cubism does not work with Create Cosmonautics."
 [[dependencies.cubism]]
 modId = "sodium"
 type = "incompatible"
-versionRange = "[0,)"
+versionRange = "(,0.8)"
 ordering = "NONE"
 side = "CLIENT"
-reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
+reason = "Cubism needs Sodium 0.8 or later."
 
 [[dependencies.cubism]]
 modId = "embeddium"
@@ -98,20 +104,5 @@ type = "incompatible"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "CLIENT"
-reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
+reason = "Cubism draws the faces of the cube with Sodium, not Embeddium. Use Sodium 0.8 or later, which Iris also needs for shader packs."
 
-[[dependencies.cubism]]
-modId = "iris"
-type = "incompatible"
-versionRange = "[0,)"
-ordering = "NONE"
-side = "CLIENT"
-reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."
-
-[[dependencies.cubism]]
-modId = "oculus"
-type = "incompatible"
-versionRange = "[0,)"
-ordering = "NONE"
-side = "CLIENT"
-reason = "Cubism draws the faces of the cube through the vanilla section renderer, which this mod replaces."

@@ -121,8 +121,11 @@ public final class CubeShaderPatch {
 		    uniform mat4 cubism_cubeFromView;
 		    uniform float cubism_core;
 		    uniform float cubism_centerY;
-		    uniform mat3 cubism_celestialFrame;
-		    uniform mat3 cubism_viewToFeet;
+		    // Iris sets no 3 by 3 matrices, so the turns arrive as 4 by 4 matrices whose upper left is the turn.
+		    uniform mat4 cubism_celestialFrame4;
+		    #define cubism_celestialFrame mat3(cubism_celestialFrame4)
+		    uniform mat4 cubism_viewToFeet4;
+		    #define cubism_viewToFeet mat3(cubism_viewToFeet4)
 		    uniform vec3 cubism_shadowLight;
 		    uniform vec3 cubism_daySkyColor;
 		    uniform float cubism_orbit;
@@ -131,11 +134,13 @@ public final class CubeShaderPatch {
 		    uniform sampler2D cubism_planetTex;
 		    // From the storage frame of the face that draws into the one of the camera face. It is the identity except while a
 		    // folded face draws.
-		    uniform mat3 cubism_faceTurn;
+		    uniform mat4 cubism_faceTurn4;
+		    #define cubism_faceTurn mat3(cubism_faceTurn4)
 		    #define cubismTurn(v) (cubism_faceTurn * (v))
 		    #define cubismFolded() (cubism_faceTurn != mat3(1.0))
 		    // From the frame of the camera face back into the one of the face it left, on the frame of a crossing. Else the identity.
-		    uniform mat3 cubism_crossTurn;
+		    uniform mat4 cubism_crossTurn4;
+		    #define cubism_crossTurn mat3(cubism_crossTurn4)
 		    // The normals that the programs of the ground store for the passes after them are read back with the view matrix of the
 		    // camera face. A folded face draws with the matrix of its own face, so it stores them in the frame of the camera face.
 		    #define cubism_normalOut(n) ((cubism_active != 0 ? cubism_viewToFeet : mat3(gbufferModelViewInverse)) * (n))
@@ -1147,7 +1152,7 @@ public final class CubeShaderPatch {
 			Matrix4f feetFromView = new Matrix4f().set3x3(new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView())).transpose3x3();
 			return new Matrix4f(CubeSky.cubeFromFeet()).mul(feetFromView);
 		});
-		uniforms.uniformMatrix3(UniformUpdateFrequency.PER_FRAME, "cubism_celestialFrame", () -> {
+		uniforms.uniformMatrix(UniformUpdateFrequency.PER_FRAME, "cubism_celestialFrame4", () -> {
 			// Rows: the side, the axis and the sun, so that y is the pole of the sky.
 			Matrix3f celestial = CubeSky.celestial();
 			Matrix3f rows = celestial == null ? new Matrix3f() : new Matrix3f(celestial).transpose();
@@ -1155,10 +1160,10 @@ public final class CubeShaderPatch {
 			Vector3f sun = rows.getRow(1, new Vector3f());
 			rows.setRow(1, axis).setRow(2, sun);
 			Matrix3f viewToStorage = new Matrix3f().set(new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView())).transpose();
-			return rows.mul(viewToStorage);
+			return new Matrix4f().set(rows.mul(viewToStorage));
 		});
-		uniforms.uniformMatrix3(UniformUpdateFrequency.PER_FRAME, "cubism_viewToFeet",
-			() -> new Matrix3f().set(new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView())).transpose());
+		uniforms.uniformMatrix(UniformUpdateFrequency.PER_FRAME, "cubism_viewToFeet4",
+			() -> new Matrix4f().set(new Matrix3f().set(new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView())).transpose()));
 		uniforms.uniform3f(UniformUpdateFrequency.PER_FRAME, "cubism_shadowLight", () -> {
 			// The light that the shadow map is cast from, as IrisShadowMatricesMixin picks it.
 			Matrix3f celestial = CubeSky.celestial();
@@ -1169,8 +1174,8 @@ public final class CubeShaderPatch {
 			return new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView()).transformDirection(light);
 		});
 		// IrisFaceUniforms writes the turn of a folded face while it draws, and puts the identity back.
-		uniforms.uniformMatrix3(UniformUpdateFrequency.PER_FRAME, "cubism_faceTurn", Matrix3f::new);
-		uniforms.uniformMatrix3(UniformUpdateFrequency.PER_FRAME, "cubism_crossTurn", FrameCrossing::backTurn);
+		uniforms.uniformMatrix(UniformUpdateFrequency.PER_FRAME, "cubism_faceTurn4", Matrix4f::new);
+		uniforms.uniformMatrix(UniformUpdateFrequency.PER_FRAME, "cubism_crossTurn4", () -> new Matrix4f().set(FrameCrossing.backTurn()));
 		uniforms.uniform3f(UniformUpdateFrequency.PER_FRAME, "cubism_daySkyColor", () -> new Vector3f(CubeSky.daySky()));
 		// The turn of each face into the frame of the camera face, for the program of Voxy, which takes no arrays and no 3 by 3 matrices.
 		for (int face = 0; face < SeamLayout.FACES.length; face++) {

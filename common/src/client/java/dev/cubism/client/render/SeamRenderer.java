@@ -774,6 +774,24 @@ public final class SeamRenderer {
 		poseStack.popPose();
 	}
 
+	/**
+	 * Draws block entities of another face, turned by {@code toCamera} into the frame of the camera face, for a renderer
+	 * that finds the visible ones itself. {@code faceCamera} is the camera in the frame of their face.
+	 */
+	public static void renderFoldedBlockEntities(
+		BlockEntityRenderDispatcher dispatcher, BlockEntity[] blockEntities, int[] toCamera, Vec3 faceCamera, Vec3 cameraPos, float partialTicks,
+		PoseStack poseStack, MultiBufferSource buffers
+	) {
+		blockEntityCamera = faceCamera;
+		try {
+			for (BlockEntity blockEntity : blockEntities) {
+				renderBlockEntity(dispatcher, blockEntity, toCamera, cameraPos, partialTicks, poseStack, buffers);
+			}
+		} finally {
+			blockEntityCamera = null;
+		}
+	}
+
 	/** The camera in the frame of the face whose block entities draw now, or null for the camera face. */
 	public static @Nullable Vec3 blockEntityCamera() {
 		return blockEntityCamera;

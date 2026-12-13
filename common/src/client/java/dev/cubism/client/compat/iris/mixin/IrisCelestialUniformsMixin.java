@@ -30,19 +30,20 @@ public abstract class IrisCelestialUniformsMixin {
 	}
 
 	@Inject(method = "getCelestialPosition", at = @At("HEAD"), cancellable = true)
-	private void cubism$viewPosition(boolean sun, float y, CallbackInfoReturnable<Vector4f> cir) {
+	private void cubism$viewPosition(float y, CallbackInfoReturnable<Vector4f> cir) {
 		Matrix3f celestial = CubeSky.tiltedCelestial();
 		if (celestial != null) {
-			Vector3f direction = celestial.getColumn(1, new Vector3f()).mul(sun ? 100.0F : -100.0F);
+			// Iris asks with a height of 100 for the sun and -100 for the moon.
+			Vector3f direction = celestial.getColumn(1, new Vector3f()).mul(y);
 			cir.setReturnValue(new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView()).transform(new Vector4f(direction, 1.0F)));
 		}
 	}
 
 	@Inject(method = "getCelestialPositionInWorldSpace", at = @At("HEAD"), cancellable = true)
-	private void cubism$worldPosition(boolean sun, float y, CallbackInfoReturnable<Vector4f> cir) {
+	private void cubism$worldPosition(float y, CallbackInfoReturnable<Vector4f> cir) {
 		Matrix3f celestial = CubeShaderPatch.active() ? CubeSky.celestial() : CubeSky.tiltedCelestial();
 		if (celestial != null) {
-			cir.setReturnValue(new Vector4f(celestial.getColumn(1, new Vector3f()).mul(sun ? 100.0F : -100.0F), 0.0F));
+			cir.setReturnValue(new Vector4f(celestial.getColumn(1, new Vector3f()).mul(y), 0.0F));
 		}
 	}
 }

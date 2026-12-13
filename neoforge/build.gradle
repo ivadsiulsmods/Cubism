@@ -4,6 +4,8 @@ plugins {
 
 // The folders under compat that build. Each holds the support of one mod, and needs that mod on the compile path.
 def supportedCompat = [
+	'sodium',
+	'iris',
 	'create',
 	'sable',
 	'chunky',
@@ -53,8 +55,34 @@ neoForge {
 	}
 }
 
+// Since 0.8, the Sodium jar on Modrinth holds the mod as a nested jar, next to the Fabric API modules that it brings along.
+configurations {
+	nestedMods {
+		transitive = false
+	}
+}
+
+def nestedFiles = configurations.nestedMods
+def unpackNestedMods = tasks.register('unpackNestedMods', Sync) {
+	from(nestedFiles.files.collect { zipTree(it) }) {
+		include 'META-INF/jarjar/*.jar'
+		eachFile { path = name }
+	}
+	includeEmptyDirs = false
+	into(layout.buildDirectory.dir('nestedMods'))
+}
+
 dependencies {
-	compatMods.each { compileOnly "maven.modrinth:${it.id}:${it.version}" }
+	compatMods.each {
+		compileOnly "maven.modrinth:${it.id}:${it.version}"
+		if (it.nested) {
+			nestedMods "maven.modrinth:${it.id}:${it.version}"
+		}
+	}
+	compileOnly fileTree(layout.buildDirectory.dir('nestedMods')) {
+		include '*.jar'
+		builtBy unpackNestedMods
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {

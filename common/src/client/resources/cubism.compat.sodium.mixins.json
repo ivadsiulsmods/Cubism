@@ -6,14 +6,11 @@
 	"client": [
 		"ChunkBuilderMeshingTaskMixin",
 		"ChunkTrackerMixin",
-		"DefaultChunkRendererMixin",
 		"LevelSliceMixin",
 		"RenderSectionManagerMixin",
-		"ShaderChunkRendererMixin",
-		"ShaderManagerMixin",
+		"SectionCollectorMixin",
 		"SodiumWorldRendererMixin",
-		"ViewportAccessor",
-		"VisibleChunkCollectorMixin"
+		"ViewportAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

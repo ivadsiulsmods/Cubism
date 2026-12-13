@@ -92,7 +92,7 @@ public final class IrisFaceUniforms {
 				this.normalMatrix = null;
 			}
 			// The patched pack lays out its voxel volumes in the frame of the camera face with it. Iris keeps it at the identity.
-			this.faceTurnAt = GL46C.glGetUniformLocation(program, "cubism_faceTurn");
+			this.faceTurnAt = GL46C.glGetUniformLocation(program, "cubism_faceTurn4");
 			for (int i = 0; i < POSITIONS.length; i++) {
 				this.positionAt[i] = GL46C.glGetUniformLocation(program, POSITIONS[i]);
 				if (this.positionAt[i] >= 0) {
@@ -130,7 +130,7 @@ public final class IrisFaceUniforms {
 				this.writeNormal(new Matrix3f(this.normalMatrix).mul(new Matrix3f(turn)));
 			}
 			if (this.faceTurnAt >= 0) {
-				this.writeMatrix3(this.faceTurnAt, new Matrix3f(turn));
+				this.writeMatrix(this.faceTurnAt, turn);
 			}
 			for (int i = 0; i < POSITIONS.length; i++) {
 				if (this.positionAt[i] >= 0) {
@@ -147,7 +147,7 @@ public final class IrisFaceUniforms {
 				this.writeNormal(this.normalMatrix);
 			}
 			if (this.faceTurnAt >= 0) {
-				this.writeMatrix3(this.faceTurnAt, new Matrix3f());
+				this.writeMatrix(this.faceTurnAt, new Matrix4f());
 			}
 			for (int i = 0; i < MATRICES.length; i++) {
 				if (this.matrices[i] != null) {

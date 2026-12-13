@@ -5,13 +5,12 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"IrisCelestialUniformsMixin",
+		"IrisChunkProgramMixin",
 		"IrisCrossingMatrixMixin",
 		"IrisCrossingPositionMixin",
-		"IrisShaderBindingsMixin",
 		"IrisIncludeGraphMixin",
 		"IrisShadowMatricesMixin",
-		"IrisShaderPackMixin",
-		"IrisShadowRendererMixin"
+		"IrisShaderPackMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

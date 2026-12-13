@@ -8,10 +8,11 @@ import dev.cubism.cube.SeamLayout;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -26,26 +27,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(value = LevelSlice.class, remap = false)
 public abstract class LevelSliceMixin implements ShadeSlice {
-	@Shadow private ClientLevel level;
+	@Shadow @Final private ClientLevel level;
 
 	@Unique private final BlockPos.MutableBlockPos cubism$shadePos = new BlockPos.MutableBlockPos();
 	@Unique private boolean cubism$shadeSet;
-	@Unique private @Nullable CardinalLighting cubism$shade;
 
 	@Override
 	public void cubism$setShadePos(int x, int y, int z) {
 		this.cubism$shadePos.set(x, y, z);
 		this.cubism$shadeSet = true;
-		this.cubism$shade = null;
 	}
 
-	@Inject(method = "cardinalLighting", at = @At("HEAD"), cancellable = true)
-	private void cubism$shadeOverEdge(CallbackInfoReturnable<CardinalLighting> cir) {
+	@Inject(method = "getShade", at = @At("HEAD"), cancellable = true)
+	private void cubism$shadeOverEdge(Direction direction, boolean shade, CallbackInfoReturnable<Float> cir) {
 		if (this.cubism$shadeSet && SeamClient.layout != null) {
-			if (this.cubism$shade == null) {
-				this.cubism$shade = CubeShade.at(this.level.cardinalLighting(), this.cubism$shadePos);
-			}
-			cir.setReturnValue(this.cubism$shade);
+			cir.setReturnValue(CubeShade.shade(this.level, this.cubism$shadePos, direction, shade));
 		}
 	}
 

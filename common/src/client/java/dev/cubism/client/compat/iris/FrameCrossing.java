@@ -30,7 +30,7 @@ public final class FrameCrossing {
 			motion = null;
 			return;
 		}
-		int now = layout.regionOfX(Mth.floor(client.gameRenderer.getMainCamera().position().x));
+		int now = layout.regionOfX(Mth.floor(client.gameRenderer.getMainCamera().getPosition().x));
 		int[] m = face >= 0 && face != now ? layout.motion(face, now) : null;
 		// Opposite faces never meet, but the space region meets every face, the bottom one too.
 		motion = m != null && (m[4] != -1 || face == SeamLayout.SPACE || now == SeamLayout.SPACE) ? m : null;

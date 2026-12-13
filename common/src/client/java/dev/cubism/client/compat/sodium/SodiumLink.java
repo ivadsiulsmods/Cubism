@@ -17,6 +17,6 @@ public final class SodiumLink {
 
 	/** True when Sodium draws the chunk: it and its eight neighbors have block data and light data. */
 	public static boolean isReady(ClientLevel level, int chunkX, int chunkZ) {
-		return ChunkTrackerHolder.get(level).getReadyChunks().contains(net.minecraft.world.level.ChunkPos.pack(chunkX, chunkZ));
+		return ChunkTrackerHolder.get(level).getReadyChunks().contains(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ));
 	}
 }
