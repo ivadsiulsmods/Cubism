@@ -4,6 +4,7 @@ import com.mojang.math.OctahedralGroup;
 import org.joml.Vector3i;
 import dev.cubism.CubismMod;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import dev.cubism.seam.TurnedShapes;
 import dev.cubism.time.CubeTime;
 import dev.cubism.worldgen.CubeSettings;
 import dev.cubism.worldgen.structure.SeamFold;
@@ -584,7 +585,7 @@ public final class SeamLayout {
 	}
 
 	private static Vector3i rotated(OctahedralGroup group, int x, int y, int z) {
-		org.joml.Vector3f v = group.transformation().transform(new org.joml.Vector3f(x, y, z));
+		org.joml.Vector3f v = TurnedShapes.matrix(group).transform(new org.joml.Vector3f(x, y, z));
 		return new Vector3i(Math.round(v.x), Math.round(v.y), Math.round(v.z));
 	}
 

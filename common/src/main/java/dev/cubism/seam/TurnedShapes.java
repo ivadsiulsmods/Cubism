@@ -1,6 +1,8 @@
 package dev.cubism.seam;
 
 import com.mojang.math.OctahedralGroup;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -18,7 +20,27 @@ public final class TurnedShapes {
 	/** Each shape of a block state is one object, so the turned shapes are kept by shape. */
 	private static final Map<VoxelShape, Map<OctahedralGroup, VoxelShape>> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
+	private static final Map<OctahedralGroup, Matrix3f> MATRICES = new EnumMap<>(OctahedralGroup.class);
+
+	static {
+		for (OctahedralGroup group : OctahedralGroup.values()) {
+			Vec3i x = group.rotate(Direction.EAST).getNormal();
+			Vec3i y = group.rotate(Direction.UP).getNormal();
+			Vec3i z = group.rotate(Direction.SOUTH).getNormal();
+			MATRICES.put(group, new Matrix3f(x.getX(), x.getY(), x.getZ(), y.getX(), y.getY(), y.getZ(), z.getX(), z.getY(), z.getZ()));
+		}
+	}
+
 	private TurnedShapes() {}
+
+	/**
+	 * The matrix of a block rotation, built from where it turns each axis. In 1.21.1, the transformation of an
+	 * OctahedralGroup that swaps axes is not a rotation: SymmetricGroup3 sets its entries over an identity matrix.
+	 * The matrix must not be changed.
+	 */
+	public static Matrix3f matrix(OctahedralGroup rotation) {
+		return MATRICES.get(rotation);
+	}
 
 	public static VoxelShape rotate(VoxelShape shape, OctahedralGroup rotation) {
 		if (rotation == OctahedralGroup.IDENTITY || shape.isEmpty()) {
@@ -29,7 +51,7 @@ public final class TurnedShapes {
 	}
 
 	private static VoxelShape turn(VoxelShape shape, OctahedralGroup rotation) {
-		Matrix3f matrix = rotation.transformation();
+		Matrix3f matrix = matrix(rotation);
 		VoxelShape result = Shapes.empty();
 		for (AABB box : shape.toAabbs()) {
 			Vector3f a = matrix.transform(new Vector3f((float) box.minX - 0.5F, (float) box.minY - 0.5F, (float) box.minZ - 0.5F));
