@@ -4,16 +4,21 @@ import dev.cubism.cube.SeamLayout;
 import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
@@ -44,6 +49,32 @@ public final class SableSeams {
 	public static boolean inSubLevelPlot(Entity entity) {
 		SubLevelContainer container = SubLevelContainer.getContainer(entity.level());
 		return container != null && container.inBounds(entity.blockPosition());
+	}
+
+	/**
+	 * The nearer of a seam raycast hit and a hit on a sub-level along the same ray. The seam raycast walks the blocks
+	 * of the level itself, which Sable's own raycast extends with its sub-levels, so the crosshair passed through them.
+	 * A sub-level hit is in plot coordinates, so its distance is measured through Sable.
+	 */
+	public static BlockHitResult withSubLevels(Level level, ClipContext context, BlockHitResult hit) {
+		ClipContextExtension extension = (ClipContextExtension) context;
+		boolean ignoredMainLevel = extension.sable$isIgnoreMainLevel();
+		BlockHitResult subLevelHit;
+		extension.sable$setIgnoreMainLevel(true);
+		try {
+			subLevelHit = level.clip(context);
+		} finally {
+			extension.sable$setIgnoreMainLevel(ignoredMainLevel);
+		}
+		if (subLevelHit.getType() == HitResult.Type.MISS) {
+			return hit;
+		}
+		if (hit.getType() == HitResult.Type.MISS) {
+			return subLevelHit;
+		}
+		Vec3 from = context.getFrom();
+		double subLevelDistance = Sable.HELPER.distanceSquaredWithSubLevels(level, from, subLevelHit.getLocation());
+		return subLevelDistance < hit.getLocation().distanceToSqr(from) ? subLevelHit : hit;
 	}
 
 	/** Moves a sub-level position into the storage region of {@code player} so tracking distance works across seams. */

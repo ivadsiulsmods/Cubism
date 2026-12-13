@@ -6,6 +6,7 @@
 	"mixins": [
 		"DimensionPhysicsDataMixin",
 		"SeamCrossingSableMixin",
+		"SeamInteractionSableMixin",
 		"ServerSubLevelMixin",
 		"SubLevelPhysicsSystemMixin",
 		"SubLevelTrackingSystemMixin"

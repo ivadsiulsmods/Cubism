@@ -1,5 +1,7 @@
 package dev.cubism.client.compat.sodium.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.cubism.client.SeamClient;
@@ -140,13 +142,19 @@ public abstract class SodiumWorldRendererMixin {
 	 * sections across the seam are marked here too, or a block broken at the diagonal left the blocks of the next face
 	 * without the sides that it uncovered, and the terrain behind them showed through.
 	 */
-	@Inject(method = "scheduleRebuildForChunk", at = @At("HEAD"), cancellable = true)
-	private void cubism$routeRebuild(int x, int y, int z, boolean playerChanged, CallbackInfo ci) {
+	@Inject(method = "scheduleRebuildForChunk", at = @At("HEAD"))
+	private void cubism$rebuildAcrossSeam(int x, int y, int z, boolean playerChanged, CallbackInfo ci) {
 		SeamRenderer.markAcrossSeamDirty(x, y, z, playerChanged);
-		if (SeamFaces.active()) {
-			SeamFaces.manager(SeamFaces.faceOfChunk(x)).scheduleRebuild(x, y, z, playerChanged);
-			ci.cancel();
-		}
+	}
+
+	/**
+	 * Only the call is routed, so that the method still returns normally. Sable marks the sections of its sub-levels at
+	 * the end of it, and a cancel there left every sub-level unbuilt and invisible.
+	 */
+	@WrapOperation(method = "scheduleRebuildForChunk", at = @At(value = "INVOKE",
+		target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;scheduleRebuild(IIIZ)V"))
+	private void cubism$routeRebuild(RenderSectionManager manager, int x, int y, int z, boolean playerChanged, Operation<Void> original) {
+		original.call(SeamFaces.active() ? SeamFaces.manager(SeamFaces.faceOfChunk(x)) : manager, x, y, z, playerChanged);
 	}
 
 	@Inject(method = "isSectionReady", at = @At("HEAD"), cancellable = true)
