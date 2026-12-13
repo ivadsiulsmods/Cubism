@@ -86,12 +86,19 @@ public final class SeamClient {
 	/**
 	 * True when a chunk belongs in the seam store, not in the vanilla store: it is outside the square around the
 	 * center, or in the face region of another face. A large view distance makes the square reach into a neighbor
-	 * region, and vanilla would draw those chunks flat at their storage position.
+	 * region, and vanilla would draw those chunks flat at their storage position. A chunk outside the square and
+	 * outside every region is not part of the cube: Sable sends the blocks of its sub-levels in such chunks, and its
+	 * own store must take them.
 	 */
 	public static boolean isSeamChunk(int chunkX, int chunkZ, int centerX, int centerZ, int radius) {
 		SeamLayout layout = SeamClient.layout;
-		return layout != null && (Math.abs(chunkX - centerX) > radius || Math.abs(chunkZ - centerZ) > radius
-			|| region(layout, chunkX, chunkZ) != region(layout, centerX, centerZ));
+		if (layout == null) {
+			return false;
+		}
+		if (Math.abs(chunkX - centerX) > radius || Math.abs(chunkZ - centerZ) > radius) {
+			return layout.regionAt(SectionPos.sectionToBlockCoord(chunkX, 8), SectionPos.sectionToBlockCoord(chunkZ, 8)) >= 0;
+		}
+		return region(layout, chunkX, chunkZ) != region(layout, centerX, centerZ);
 	}
 
 	/** The region of the middle of a chunk; a column in no region counts with the face strip nearest to it. */

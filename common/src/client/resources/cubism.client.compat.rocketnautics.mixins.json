@@ -4,6 +4,7 @@
 	"plugin": "dev.cubism.compat.CompatMixinPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"ClientLevelMixin",
 		"SkyDataHandlerMixin"
 	],
 	"injectors": {
