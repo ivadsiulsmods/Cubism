@@ -1,6 +1,7 @@
 package dev.cubism.compat.sable;
 
 import dev.cubism.cube.SeamLayout;
+import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
@@ -31,6 +32,11 @@ import java.util.WeakHashMap;
 public final class SableSeams {
 	private static final Vector3dc ZERO = new Vector3d();
 	private static final Map<PhysicsPipelineBody, Vec3> POSITIONS = Collections.synchronizedMap(new WeakHashMap<>());
+	/**
+	 * Create Cosmonautics takes ships from the faces to its deep space under the height where Cubism would move them to
+	 * its space region (see CosmonauticsPlanet), so ships on the faces stay out of that region.
+	 */
+	private static final boolean COSMONAUTICS = Platform.INSTANCE.isModLoaded("rocketnautics");
 
 	private SableSeams() {}
 
@@ -52,7 +58,8 @@ public final class SableSeams {
 
 	/**
 	 * Moves a Sable physics body across a cube seam or into/out of space when its center passes the diagonal or space
-	 * boundary, rotating its pose and velocities by the same rigid motion as entities.
+	 * boundary, rotating its pose and velocities by the same rigid motion as entities. With Create Cosmonautics a body
+	 * on a face only crosses seams.
 	 */
 	public static void crossIfNeeded(
 		ServerLevel level, PhysicsPipeline pipeline, PhysicsPipelineBody body, Vector3d pos, Quaterniond rot
@@ -65,14 +72,14 @@ public final class SableSeams {
 		if (region < 0) {
 			return;
 		}
-		int toFace = layout.spaceHandoff(region, pos.x, pos.y, pos.z, -1, 0.0);
+		int toFace = COSMONAUTICS && region != SeamLayout.SPACE ? -1 : layout.spaceHandoff(region, pos.x, pos.y, pos.z, -1, 0.0);
 		if (toFace < 0 && region != SeamLayout.SPACE) {
 			int cross = layout.crossingFace(pos.x, pos.y, pos.z, SeamCrossing.MARGIN);
 			if (cross >= 0) {
 				toFace = layout.crossingTarget(region, cross, pos.x, pos.y, pos.z);
 			}
 		}
-		if (toFace < 0 || toFace == region) {
+		if (toFace < 0 || toFace == region || COSMONAUTICS && toFace == SeamLayout.SPACE) {
 			return;
 		}
 		int[] m = layout.motion(region, toFace);

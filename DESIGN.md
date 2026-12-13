@@ -83,6 +83,7 @@ The Steadfast effect keeps you on the face where you stand. Use it to mine near 
 - Of the shader packs, only Complementary Unbound r5.10.1 follows the shape of the cube.
 - Maps are blank past the edge of a face.
 - Sometimes a short strip of chunks near an edge does not show. Fly away and come back to load it again.
+- With Create Cosmonautics, the overworld planet in deep space has the colors of the biomes in one square of the world storage, not the colors of the faces.
 
 ## Later
 

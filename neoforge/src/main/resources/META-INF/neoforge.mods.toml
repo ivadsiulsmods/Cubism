@@ -42,6 +42,9 @@ config = "cubism.compat.create.mixins.json"
 config = "cubism.compat.sable.mixins.json"
 
 [[mixins]]
+config = "cubism.compat.rocketnautics.mixins.json"
+
+[[mixins]]
 config = "cubism.compat.chunky.mixins.json"
 
 [[mixins]]
@@ -83,20 +86,20 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.cubism]]
-modId = "rocketnautics"
-type = "incompatible"
-versionRange = "[0,)"
-ordering = "NONE"
-side = "BOTH"
-reason = "Cubism does not work with Create Cosmonautics."
-
-[[dependencies.cubism]]
 modId = "sodium"
 type = "incompatible"
 versionRange = "(,0.8)"
 ordering = "NONE"
 side = "CLIENT"
 reason = "Cubism needs Sodium 0.8 or later."
+
+[[dependencies.cubism]]
+modId = "rocketnautics"
+type = "incompatible"
+versionRange = "(,26.12.310)"
+ordering = "NONE"
+side = "BOTH"
+reason = "Cubism needs Create Cosmonautics 26.12.310 or later."
 
 [[dependencies.cubism]]
 modId = "embeddium"

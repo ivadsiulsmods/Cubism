@@ -1,0 +1,17 @@
+{
+	"required": false,
+	"package": "dev.cubism.compat.rocketnautics.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"DeepSpaceHelperMixin",
+		"MinecraftServerMixin",
+		"PlanetDefinitionBuilderMixin",
+		"SpaceTransitionHandlerMixin",
+		"UniverseLoaderAccessor",
+		"UniverseLoaderMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

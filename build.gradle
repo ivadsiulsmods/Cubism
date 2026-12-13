@@ -6,6 +6,7 @@ def compatMods = [
 	[id: 'create', version: create_version],
 	[id: 'sable', version: sable_version, nested: true],
 	[id: 'create-aeronautics', version: aeronautics_version],
+	[id: 'create-cosmonatics', version: cosmonautics_version, stripped: true],
 	[id: 'chunky', version: chunky_version],
 	[id: 'simple-voice-chat', version: voicechat_version],
 	[id: 'entityculling', version: entityculling_version],
