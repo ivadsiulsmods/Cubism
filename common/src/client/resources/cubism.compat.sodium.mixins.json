@@ -6,6 +6,7 @@
 	"client": [
 		"ChunkBuilderMeshingTaskMixin",
 		"ChunkTrackerMixin",
+		"GLRenderDeviceAccessor",
 		"LevelSliceMixin",
 		"RenderSectionManagerMixin",
 		"SectionCollectorMixin",

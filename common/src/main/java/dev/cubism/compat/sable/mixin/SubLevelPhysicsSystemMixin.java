@@ -1,13 +1,12 @@
 package dev.cubism.compat.sable.mixin;
 
-import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.compat.sable.SableSeams;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
+import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import net.minecraft.server.level.ServerLevel;
-import org.joml.Quaterniond;
-import org.joml.Vector3d;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,16 +21,17 @@ public abstract class SubLevelPhysicsSystemMixin {
 	private PhysicsPipeline pipeline;
 	@Shadow
 	private ServerLevel level;
+	@Shadow
+	@Final
+	private Pose3d storagePose;
 
 	@Inject(
 		method = "updatePose(Ldev/ryanhcode/sable/sublevel/ServerSubLevel;)V",
 		at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/sublevel/ServerSubLevel;logicalPose()Ldev/ryanhcode/sable/companion/math/Pose3d;")
 	)
-	private void cubism$crossSeam(
-		@Coerce PhysicsPipelineBody subLevel, CallbackInfo ci,
-		@Local(ordinal = 0) Vector3d pos, @Local(ordinal = 0) Quaterniond rot
-	) {
-		SableSeams.crossIfNeeded(this.level, this.pipeline, subLevel, pos, rot);
-		SableSeams.recordPosition(subLevel, pos);
+	private void cubism$crossSeam(@Coerce PhysicsPipelineBody subLevel, CallbackInfo ci) {
+		// Sable ships without local variable tables, so the pose is read from the field the locals point into
+		SableSeams.crossIfNeeded(this.level, this.pipeline, subLevel, this.storagePose.position(), this.storagePose.orientation());
+		SableSeams.recordPosition(subLevel, this.storagePose.position());
 	}
 }

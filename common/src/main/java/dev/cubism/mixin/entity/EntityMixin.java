@@ -212,37 +212,6 @@ public abstract class EntityMixin implements GravityEntityAccess {
 		return layout == null ? original.call(level, context) : SeamInteraction.clip(level, layout, context);
 	}
 
-	/*
-	 * Distances measure across seams: a point or an entity of another face region counts where it shows, next to
-	 * this entity, not where it is stored hundreds of blocks away. Mob targeting, despawning and natural spawning all
-	 * read distances through these methods.
-	 */
-	@ModifyReturnValue(method = "distanceToSqr(DDD)D", at = @At("RETURN"))
-	private double cubism$pointDistanceAcrossSeams(
-		double distance, @Local(argsOnly = true, ordinal = 0) double x, @Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z
-	) {
-		Vec3 self = this.cubism$positionInRegionOf(x, z);
-		return self == null ? distance : self.distanceToSqr(x, y, z);
-	}
-
-	@ModifyReturnValue(method = "distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D", at = @At("RETURN"))
-	private double cubism$vectorDistanceAcrossSeams(double distance, @Local(argsOnly = true) Vec3 pos) {
-		Vec3 self = this.cubism$positionInRegionOf(pos.x, pos.z);
-		return self == null ? distance : self.distanceToSqr(pos);
-	}
-
-	@ModifyReturnValue(method = "distanceTo(Lnet/minecraft/world/entity/Entity;)F", at = @At("RETURN"))
-	private float cubism$entityDistanceAcrossSeams(float distance, @Local(argsOnly = true) Entity entity) {
-		Vec3 self = this.cubism$positionInRegionOf(entity.getX(), entity.getZ());
-		return self == null ? distance : (float) self.distanceTo(entity.position());
-	}
-
-	@ModifyReturnValue(method = "closerThan(Lnet/minecraft/world/entity/Entity;D)Z", at = @At("RETURN"))
-	private boolean cubism$closerAcrossSeams(boolean closer, @Local(argsOnly = true) Entity other, @Local(argsOnly = true) double distance) {
-		Vec3 self = this.cubism$positionInRegionOf(other.getX(), other.getZ());
-		return self == null ? closer : self.closerThan(other.position(), distance);
-	}
-
 	/**
 	 * Above the atmosphere the wedge of a face is wider than its storage strip. An entity moves into space before it
 	 * gets to the strip edge (see SeamLayout.spaceHandoff), so the strip edges are walls, as the world border is, only
@@ -273,13 +242,5 @@ public abstract class EntityMixin implements GravityEntityAccess {
 			BooleanOp.ONLY_FIRST
 		));
 		return all;
-	}
-
-	/** This entity moved into the face region of {@code (x, z)}, or null when it is already in that region. */
-	@Unique
-	private @Nullable Vec3 cubism$positionInRegionOf(double x, double z) {
-		SeamLayout layout = SeamLayout.of(this.level);
-		int[] m = layout == null ? null : SeamInteraction.regionMotion(layout, this.position.x, this.position.z, x, z);
-		return m == null ? null : SeamInteraction.move(m, this.position);
 	}
 }

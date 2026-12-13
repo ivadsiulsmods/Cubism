@@ -6,6 +6,7 @@ import dev.cubism.client.compat.iris.IrisLink;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.cubism.client.SeamClient;
+import dev.cubism.client.compat.sodium.mixin.GLRenderDeviceAccessor;
 import dev.cubism.client.compat.sodium.mixin.ViewportAccessor;
 import dev.cubism.client.render.SeamRenderer;
 import dev.cubism.cube.SeamLayout;
@@ -100,8 +101,17 @@ public final class SeamFaces {
 
 	public static RenderSectionManager manager(int face) {
 		if (managers[face] == null) {
+			// A rebuild can ask for a face first from a light update, outside the render device's managed code
+			boolean enter = !((GLRenderDeviceAccessor) RenderDevice.INSTANCE).cubism$isActive();
+			if (enter) {
+				RenderDevice.enterManagedCode();
+			}
 			try (CommandList commandList = RenderDevice.INSTANCE.createCommandList()) {
 				managers[face] = new RenderSectionManager(level, renderDistance, sortBehavior, commandList);
+			} finally {
+				if (enter) {
+					RenderDevice.exitManagedCode();
+				}
 			}
 		}
 		return managers[face];
