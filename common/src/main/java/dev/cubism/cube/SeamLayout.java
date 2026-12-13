@@ -326,6 +326,12 @@ public final class SeamLayout {
 		return clientLevels != null;
 	}
 
+	/** The layout of a cube level that the server sent to this client, by its key, for a level the client is not in. */
+	public static @Nullable SeamLayout ofClientLevel(ResourceKey<Level> dimension) {
+		Map<ResourceKey<Level>, SeamLayout> levels = clientLevels;
+		return levels == null ? null : levels.get(dimension);
+	}
+
 	/** The layout of a server or client level, or null when the level has no seams. */
 	public static @Nullable SeamLayout of(Level level) {
 		if (level instanceof ServerLevel serverLevel) {

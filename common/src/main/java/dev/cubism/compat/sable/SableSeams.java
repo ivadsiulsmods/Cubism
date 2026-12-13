@@ -1,6 +1,7 @@
 package dev.cubism.compat.sable;
 
 import dev.cubism.compat.sable.mixin.SubLevelAccessor;
+import dev.cubism.CubismMod;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamCrossing;
@@ -10,11 +11,16 @@ import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -38,6 +44,10 @@ import java.util.WeakHashMap;
  */
 public final class SableSeams {
 	private static final Vector3dc ZERO = new Vector3d();
+	/** Blocks around a body that must tick before it crosses: Sable takes one block around its box. */
+	private static final double ARRIVAL_MARGIN = 2.0;
+	/** The ticket of a chunk under a crossing body makes the chunk tick its blocks and entities. */
+	private static final int ARRIVAL_TICKET_RADIUS = 2;
 	private static final Map<PhysicsPipelineBody, Vec3> POSITIONS = Collections.synchronizedMap(new WeakHashMap<>());
 	/**
 	 * Create Cosmonautics takes ships from the faces to its deep space under the height where Cubism would move them to
@@ -51,6 +61,12 @@ public final class SableSeams {
 	public static boolean inSubLevelPlot(Entity entity) {
 		SubLevelContainer container = SubLevelContainer.getContainer(entity.level());
 		return container != null && container.inBounds(entity.blockPosition());
+	}
+
+	/** True when {@code pos} lies inside Sable's off-world plot grid, where the blocks of sub-levels are stored. */
+	public static boolean inSubLevelPlot(Level level, BlockPos pos) {
+		SubLevelContainer container = SubLevelContainer.getContainer(level);
+		return container != null && container.inBounds(pos);
 	}
 
 	/**
@@ -119,6 +135,9 @@ public final class SableSeams {
 		double nx = m[0] * pos.x + m[1] * pos.y + m[2] * pos.z + m[9];
 		double ny = m[3] * pos.x + m[4] * pos.y + m[5] * pos.z + m[10];
 		double nz = m[6] * pos.x + m[7] * pos.y + m[8] * pos.z + m[11];
+		if (body instanceof SubLevel subLevel && !arrivalLoaded(level, subLevel, nx, nz)) {
+			return;
+		}
 		pos.set(nx, ny, nz);
 
 		Quaterniond turn = turn(m);
@@ -137,6 +156,29 @@ public final class SableSeams {
 		pipeline.resetVelocity(body);
 		pipeline.addLinearAndAngularVelocity(body, linear, angular);
 		pipeline.wakeUp(body);
+	}
+
+	/**
+	 * True when the chunks under a body at its place across a seam tick. Otherwise they get a ticket, and the body crosses
+	 * on a later tick, once they load. Sable loads the chunks under a body with a player on it at once, on the server
+	 * thread, and a chunk that had to generate first held the server for seconds. A body without a player went to
+	 * Sable's store of unloaded bodies.
+	 */
+	private static boolean arrivalLoaded(ServerLevel level, SubLevel subLevel, double x, double z) {
+		BoundingBox3dc box = subLevel.boundingBox();
+		// The body turns as it crosses, so any of its sides can lie level after it.
+		double reach = Math.max(box.maxX() - box.minX(), Math.max(box.maxY() - box.minY(), box.maxZ() - box.minZ())) / 2.0 + ARRIVAL_MARGIN;
+		boolean loaded = true;
+		for (int chunkX = SectionPos.blockToSectionCoord(x - reach); chunkX <= SectionPos.blockToSectionCoord(x + reach); chunkX++) {
+			for (int chunkZ = SectionPos.blockToSectionCoord(z - reach); chunkZ <= SectionPos.blockToSectionCoord(z + reach); chunkZ++) {
+				if (!level.shouldTickBlocksAt(ChunkPos.asLong(chunkX, chunkZ))) {
+					ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
+					level.getChunkSource().addRegionTicket(CubismMod.SEAM_SIMULATION_TICKET, chunk, ARRIVAL_TICKET_RADIUS, chunk);
+					loaded = false;
+				}
+			}
+		}
+		return loaded;
 	}
 
 	public static void recordPosition(PhysicsPipelineBody body, Vector3dc pos) {

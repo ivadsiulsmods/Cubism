@@ -27,7 +27,7 @@ To use Sodium together with Create Aeronautics, use Sodium 0.8.13. Sodium 0.8.14
 
 With Create Cosmonautics, the overworld planet in deep space has the size of the cube. A ship goes to deep space when it rises past Y 312 over any face, and it comes back down above the terrain on the face under it. The Moon gets smaller by the same amount and orbits closer. You go to its dimension at Y 1400 and come down there at Y 400. On the cube, Cosmonautics draws its 3D sun, moon and planets aligned to the face you stand on in place of Cubism's flat sun and moon. A player who flies up without a ship goes to the space of Cubism, as before.
 
-In this version, every face uses the light of the face you stand on, and the clouds are hidden while you are on the cube.
+In this version, every face uses the light of the face you stand on.
 
 If you find a problem with another mod, open an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -67,6 +67,14 @@ public abstract class LevelMixin implements CubeTimeLevel, BlockAndTintGetter, S
 		return state == null ? dayTime : state.dayTime(dayTime);
 	}
 
+	/**
+	 * The time of day, the moon phase and the sky of 1.21.1 read the day time through this default of LevelAccessor,
+	 * which takes it from the level data and not from {@link Level#getDayTime}.
+	 */
+	public long dayTime() {
+		return ((Level) (Object) this).getDayTime();
+	}
+
 	@Override
 	public int cubism$skyDarken() {
 		return this.skyDarken;

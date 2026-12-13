@@ -59,6 +59,24 @@ public final class CosmonauticsPlanet {
 	private static final double MOON_ORBIT_FRACTION = 0.25;
 	/** Turns the up of a face, storage +Y, to the pole of the Cosmonautics planet, as Cosmonautics does for flat worlds. */
 	private static final Rotation UP_TO_POLE = new Rotation(Vector3D.PLUS_J, Vector3D.PLUS_K);
+	/**
+	 * Cosmonautics paints one 256 by 256 texture on every face of a planet. For the cube it holds the six faces side by
+	 * side, three across and two down, so that each face of the planet shows its own face of the cube.
+	 */
+	private static final int ATLAS_SIZE = 256;
+	private static final int ATLAS_COLUMNS = 3;
+	private static final int ATLAS_ROWS = 2;
+	private static final int ATLAS_TILE_WIDTH = ATLAS_SIZE / ATLAS_COLUMNS;
+	private static final int ATLAS_TILE_HEIGHT = ATLAS_SIZE / ATLAS_ROWS;
+	/** The corners of the faces of the planet mesh of Cosmonautics, in the frame of the planet. */
+	private static final double[][][] MESH_CORNERS = {
+		{{-1, 1, -1}, {-1, 1, 1}, {1, 1, 1}, {1, 1, -1}},
+		{{-1, -1, -1}, {1, -1, -1}, {1, -1, 1}, {-1, -1, 1}},
+		{{1, 1, -1}, {1, -1, -1}, {-1, -1, -1}, {-1, 1, -1}},
+		{{-1, 1, 1}, {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}},
+		{{-1, 1, -1}, {-1, -1, -1}, {-1, -1, 1}, {-1, 1, 1}},
+		{{1, 1, 1}, {1, -1, 1}, {1, -1, -1}, {1, 1, -1}}
+	};
 
 	/** The radius of the cube of the overworld that the server loads, or 0 when the overworld is not a cube. */
 	private static volatile int cubeRadius;
@@ -186,6 +204,56 @@ public final class CosmonauticsPlanet {
 		Vector3d storage = new Vector3d(storageX, arrivalY, storageZ);
 		Rotation toGlobal = planetFrame.compose(faceToCube(layout, face), RotationConvention.VECTOR_OPERATOR);
 		return Pair.of(storage, DeepSpaceHelper.adapt(toGlobal).conjugate());
+	}
+
+	/**
+	 * Writes the storage position on the surface of the cube that a cell of the planet texture paints into {@code out}.
+	 * The 256 by 256 cells of the texture hold the six faces of the planet mesh of Cosmonautics, see {@link #atlasU}.
+	 */
+	public static void atlasStorage(SeamLayout layout, int cellX, int cellZ, int[] out) {
+		int face = Math.min(cellX / ATLAS_TILE_WIDTH, ATLAS_COLUMNS - 1) + ATLAS_COLUMNS * Math.min(cellZ / ATLAS_TILE_HEIGHT, ATLAS_ROWS - 1);
+		double u = (cellX + 0.5 - tileX(face)) / tileWidth(face);
+		double v = (cellZ + 0.5 - tileZ(face)) / (double) ATLAS_TILE_HEIGHT;
+		double[][] corners = MESH_CORNERS[face];
+		double[] point = new double[3];
+		for (int i = 0; i < 3; i++) {
+			double near = Mth.lerp(u, corners[0][i], corners[3][i]);
+			double far = Mth.lerp(u, corners[1][i], corners[2][i]);
+			point[i] = Mth.lerp(v, near, far);
+		}
+		Vector3D cube = UP_TO_POLE.applyInverseTo(new Vector3D(point[0], point[1], point[2]));
+		int x = Mth.floor(cube.getX() * layout.radius);
+		int y = Mth.floor(cube.getY() * layout.radius) + layout.centerY;
+		int z = Mth.floor(cube.getZ() * layout.radius);
+		layout.toStorage(layout.ownerFace(x, y, z), x, y, z, out);
+	}
+
+	/** The texture U of a point of a face of the planet mesh, at {@code u} from 0 to 1 across the face. */
+	public static float atlasU(int face, float u) {
+		return (tileX(face) + u * tileWidth(face)) / (float) ATLAS_SIZE;
+	}
+
+	/** The texture V of a point of a face of the planet mesh, at {@code v} from 0 to 1 across the face. */
+	public static float atlasV(int face, float v) {
+		return (tileZ(face) + v * ATLAS_TILE_HEIGHT) / (float) ATLAS_SIZE;
+	}
+
+	/** The corners of a face of the planet mesh, as Cosmonautics orders them. */
+	public static double[][] meshCorners(int face) {
+		return MESH_CORNERS[face];
+	}
+
+	private static int tileX(int face) {
+		return face % ATLAS_COLUMNS * ATLAS_TILE_WIDTH;
+	}
+
+	private static int tileZ(int face) {
+		return face / ATLAS_COLUMNS * ATLAS_TILE_HEIGHT;
+	}
+
+	/** The last column takes the cells that are left over. */
+	private static int tileWidth(int face) {
+		return face % ATLAS_COLUMNS == ATLAS_COLUMNS - 1 ? ATLAS_SIZE - tileX(face) : ATLAS_TILE_WIDTH;
 	}
 
 	/** The turn from the storage of a region to the cube frame: the columns of its rotation matrix. */

@@ -170,7 +170,10 @@ void main() {
             // noon, and the time flips there from morning to afternoon. The colors of the two sides blend across the
             // flip. At the corners the sun circles the horizon, and the air keeps the mean of the two.
             float morning = smoothstep(-SIDE_BLEND, SIDE_BLEND, dot(sunMotion, normal));
-            float u = (morning >= 0.5 ? 6000.0 - rise : 6000.0 + rise) * INV_DAY;
+            // The turn of the sun goes in a statement of its own. Veil rewrites core shaders and drops the parentheses
+            // around a conditional, which then took only the second branch into the product.
+            float sideRise = morning >= 0.5 ? -rise : rise;
+            float u = (6000.0 + sideRise) * INV_DAY;
             sky = textureLod(Sampler0, vec2(u, 1.0 / 6.0), 0.0);
             vec3 fog = textureLod(Sampler0, vec2(u, 0.5), 0.0).rgb;
             // Vanilla tints the fog with the glow by how much the view looks toward the sun along the horizon. Here that
@@ -178,7 +181,7 @@ void main() {
             vec4 glow = textureLod(Sampler0, vec2(u, 5.0 / 6.0), 0.0);
             float otherSide = min(morning, 1.0 - morning);
             if (otherSide > 0.0) {
-                float v = (morning >= 0.5 ? 6000.0 + rise : 6000.0 - rise) * INV_DAY;
+                float v = (6000.0 - sideRise) * INV_DAY;
                 sky = mix(sky, textureLod(Sampler0, vec2(v, 1.0 / 6.0), 0.0), otherSide);
                 fog = mix(fog, textureLod(Sampler0, vec2(v, 0.5), 0.0).rgb, otherSide);
                 glow = mix(glow, textureLod(Sampler0, vec2(v, 5.0 / 6.0), 0.0), otherSide);

@@ -3,6 +3,8 @@ package dev.cubism.mixin.item;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.cubism.compat.sable.SableSeams;
+import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.BlockPos;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
@@ -23,6 +26,8 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(BlockPlaceContext.class)
 public abstract class BlockPlaceContextMixin {
+	@Unique private static final boolean CUBISM$SABLE = Platform.INSTANCE.isModLoaded("sable");
+
 	@ModifyExpressionValue(
 		method = "<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/BlockHitResult;)V",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;relative(Lnet/minecraft/core/Direction;)Lnet/minecraft/core/BlockPos;")
@@ -41,7 +46,9 @@ public abstract class BlockPlaceContextMixin {
 		BlockPlaceContext self = (BlockPlaceContext) (Object) this;
 		SeamLayout layout = SeamLayout.of(self.getLevel());
 		BlockPos pos = self.getClickedPos();
-		return canPlace && (layout == null || layout.inRegion(pos.getX(), pos.getZ()));
+		// Sable keeps the blocks of its ships in plots far outside every region, and draws them there itself.
+		return canPlace && (layout == null || layout.inRegion(pos.getX(), pos.getZ())
+			|| CUBISM$SABLE && SableSeams.inSubLevelPlot(self.getLevel(), pos));
 	}
 
 	// The vanilla order comes from the look of the player. Each direction turns into the frame of the clicked position.

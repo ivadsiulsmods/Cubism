@@ -7,6 +7,8 @@ import dev.cubism.client.render.CubeSky;
 import dev.cubism.cube.SeamLayout;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
@@ -24,6 +26,8 @@ import org.joml.Vector3f;
  */
 public final class CubeShaderPatch {
 	private static final String COMMON = "/lib/util/commonFunctions.glsl";
+	/** The dimension of Cosmonautics between the planets. */
+	private static final ResourceLocation DEEP_SPACE = ResourceLocation.fromNamespaceAndPath("rocketnautics", "deep_space");
 	private static final String COMMON_ROOT = "/lib/common.glsl";
 	/** Euphoria Patches reads {@code worldTimeSmooth} here, so the anchor ends before the time. */
 	private static final String TIME_ANCHOR = "    #if SHADOW_QUALITY == -1\n      float timeAngle = ";
@@ -129,6 +133,8 @@ public final class CubeShaderPatch {
 		    uniform vec3 cubism_shadowLight;
 		    uniform vec3 cubism_daySkyColor;
 		    uniform float cubism_orbit;
+		    // 1 in the deep space of Cosmonautics, which has no air and no ground under it.
+		    uniform int cubism_deepSpace;
 		    // The columns of the planet mesh, see PlanetView. Voxy binds no textures of the pack.
 		    #define CUBISM_PLANET
 		    uniform sampler2D cubism_planetTex;
@@ -184,12 +190,13 @@ public final class CubeShaderPatch {
 		    #define cubismFolded() (cw_faceTurn != mat3(1.0))
 		    #define cubism_normalOut(n) (cw_viewToFeet * (n))
 		    #define cubism_celestialFrame mat3(gbufferModelViewInverse)
+		    #define cubism_deepSpace 0
 		#endif
 		    // The sky color of Iris follows the time at the camera. The light that the sky gives a point follows the time of the
 		    // point, as vanilla dims the sky color of the full day: by the height of the sun.
 		    #define cubismSkyColor() (cubism_active != 0 ? cubism_daySkyColor * clamp(sin(cubismSunAngle() * 6.28318531) * 2.0 + 0.5, 0.0, 1.0) : skyColor)
 		    // 0 on the ground, 1 well above the air. In orbit the air no longer lies between the camera and what it sees.
-		    #define cubismSpace() (cubism_active != 0 ? cubism_orbit : 0.0)
+		    #define cubismSpace() (cubism_active != 0 ? cubism_orbit : float(cubism_deepSpace))
 		    #define CUBISM_UP_VEC (cubism_active != 0 ? normalize(cubism_upPosition) : normalize(gbufferModelView[1].xyz))
 		    float cubismAlt(vec3 p) {
 		        if (cubism_active == 0) return p.y;
@@ -854,6 +861,8 @@ public final class CubeShaderPatch {
 	}
 
 	private static String patchMainClouds(String source) {
+		// Deep space has no air for clouds to float in.
+		source = source.replace("    vec4 clouds = vec4(0.0);\n", "    vec4 clouds = vec4(0.0);\n    if (cubism_deepSpace != 0) return clouds;\n");
 		source = source.replace(
 			"vec3 wpos = PlayerToShadow(tracePos - cameraPos);",
 			"""
@@ -1193,5 +1202,9 @@ public final class CubeShaderPatch {
 		uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME, "cubism_core", CubeSky::core);
 		uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME, "cubism_centerY", CubeSky::centerY);
 		uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME, "cubism_orbit", CubeSky::orbit);
+		uniforms.uniform1i(UniformUpdateFrequency.PER_FRAME, "cubism_deepSpace", () -> {
+			ClientLevel level = Minecraft.getInstance().level;
+			return level != null && level.dimension().location().equals(DEEP_SPACE) ? 1 : 0;
+		});
 	}
 }
