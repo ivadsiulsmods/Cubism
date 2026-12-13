@@ -56,6 +56,7 @@ public abstract class RandomStateMixin implements SeamRandomState {
 		if (this.plainRouter == null) {
 			this.plainRouter = this.router;
 		}
+		this.layout = null;
 		this.router = CubeDensityFunctions.rewriteRouter(
 			(RandomState) (Object) this, CubeDensityFunctions.withClimateShift(this.plainRouter, temperature, humidity), layout.centerY, layout.radius,
 			CubePlanetMath.TOP_SURFACE_Y, layout.innerBedrockRadius, layout.deepslateDepth, layout.edgeRounding(), layout.land()

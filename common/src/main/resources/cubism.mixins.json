@@ -99,6 +99,7 @@
 		"worldgen.ChunkGeneratorBiomesMixin",
 		"worldgen.ConfiguredFeatureMixin",
 		"worldgen.HeightRangePlacementMixin",
+		"worldgen.LevelChunkMixin",
 		"worldgen.NoiseBasedCountPlacementMixin",
 		"worldgen.NoiseStateProviderMixin",
 		"worldgen.NoiseThresholdCountPlacementMixin",

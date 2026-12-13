@@ -8,6 +8,7 @@
 		"SeamCrossingSableMixin",
 		"SeamInteractionSableMixin",
 		"ServerSubLevelMixin",
+		"SubLevelAccessor",
 		"SubLevelPhysicsSystemMixin",
 		"SubLevelTrackingSystemMixin"
 	],

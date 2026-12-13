@@ -27,7 +27,7 @@ public abstract class ChunkBuilderMeshingTaskMixin {
 	)
 	private BlockState cubism$skipOutsideWedge(LevelSlice slice, int x, int y, int z, Operation<BlockState> original) {
 		SeamLayout layout = SeamClient.layout;
-		if (layout == null) {
+		if (layout == null || layout.regionAt(x, z) < 0) {
 			return original.call(slice, x, y, z);
 		}
 		if (!layout.drawsBlock(x, y, z)) {

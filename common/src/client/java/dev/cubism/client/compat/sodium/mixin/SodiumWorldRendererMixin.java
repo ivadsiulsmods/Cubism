@@ -46,7 +46,7 @@ public abstract class SodiumWorldRendererMixin {
 	@Shadow private Vector3d lastCameraPos;
 	@Shadow private RenderSectionManager renderSectionManager;
 
-	@Shadow public void reload() {}
+	@Shadow public abstract void reload();
 
 	@Inject(method = "initRenderer", at = @At("HEAD"), cancellable = true)
 	private void cubism$initFaces(CommandList commandList, CallbackInfo ci) {

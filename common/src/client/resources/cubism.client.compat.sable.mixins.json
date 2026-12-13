@@ -1,0 +1,13 @@
+{
+	"required": false,
+	"package": "dev.cubism.client.compat.sable.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ClientSubLevelMixin",
+		"SubLevelSnapshotInterpolatorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

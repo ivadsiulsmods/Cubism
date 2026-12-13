@@ -48,7 +48,7 @@ public abstract class DeepSpaceHelperMixin {
 	) {
 		SeamLayout layout = CosmonauticsPlanet.layout(level);
 		if (layout != null) {
-			cir.setReturnValue(CosmonauticsPlanet.toFace(layout, coordinates, planet));
+			cir.setReturnValue(CosmonauticsPlanet.toFace(layout, coordinates, planet, level));
 		}
 	}
 }

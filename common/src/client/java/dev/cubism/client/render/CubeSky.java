@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.cubism.client.compat.rocketnautics.CosmonauticsLink;
 import dev.cubism.time.CubeTime;
 import dev.cubism.time.CubeTimeLevel;
 import dev.cubism.cube.SeamLayout;
@@ -514,30 +515,33 @@ public final class CubeSky {
 		float clear = 1.0F - level.getRainLevel(partialTicks);
 		Tesselator tesselator = Tesselator.getInstance();
 		RenderSystem.setShader(GameRenderer::getPositionTexShader);
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear);
-		RenderSystem.setShaderTexture(0, SUN_LOCATION);
-		float size = 30.0F;
-		BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		builder.addVertex(sky, -size, 100.0F, -size).setUv(0.0F, 0.0F);
-		builder.addVertex(sky, size, 100.0F, -size).setUv(1.0F, 0.0F);
-		builder.addVertex(sky, size, 100.0F, size).setUv(1.0F, 1.0F);
-		builder.addVertex(sky, -size, 100.0F, size).setUv(0.0F, 1.0F);
-		BufferUploader.drawWithShader(builder.buildOrThrow());
-		// Vanilla never shows the moon on a full day sky. On the cube it can stand high in the day, so it fades.
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear * moonBrightness);
-		RenderSystem.setShaderTexture(0, MOON_LOCATION);
-		size = 20.0F;
-		int phase = level.getMoonPhase();
-		float u0 = (phase % 4) / 4.0F;
-		float v0 = (phase / 4 % 2) / 2.0F;
-		float u1 = (phase % 4 + 1) / 4.0F;
-		float v1 = (phase / 4 % 2 + 1) / 2.0F;
-		builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		builder.addVertex(sky, -size, -100.0F, size).setUv(u1, v1);
-		builder.addVertex(sky, size, -100.0F, size).setUv(u0, v1);
-		builder.addVertex(sky, size, -100.0F, -size).setUv(u0, v0);
-		builder.addVertex(sky, -size, -100.0F, -size).setUv(u1, v0);
-		BufferUploader.drawWithShader(builder.buildOrThrow());
+		// The flat sun and moon are the sky of Cubism. Cosmonautics draws 3D bodies in their place.
+		if (!CosmonauticsLink.drawsUniverse(level)) {
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear);
+			RenderSystem.setShaderTexture(0, SUN_LOCATION);
+			float size = 30.0F;
+			BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+			builder.addVertex(sky, -size, 100.0F, -size).setUv(0.0F, 0.0F);
+			builder.addVertex(sky, size, 100.0F, -size).setUv(1.0F, 0.0F);
+			builder.addVertex(sky, size, 100.0F, size).setUv(1.0F, 1.0F);
+			builder.addVertex(sky, -size, 100.0F, size).setUv(0.0F, 1.0F);
+			BufferUploader.drawWithShader(builder.buildOrThrow());
+			// Vanilla never shows the moon on a full day sky. On the cube it can stand high in the day, so it fades.
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, clear * moonBrightness);
+			RenderSystem.setShaderTexture(0, MOON_LOCATION);
+			size = 20.0F;
+			int phase = level.getMoonPhase();
+			float u0 = (phase % 4) / 4.0F;
+			float v0 = (phase / 4 % 2) / 2.0F;
+			float u1 = (phase % 4 + 1) / 4.0F;
+			float v1 = (phase / 4 % 2 + 1) / 2.0F;
+			builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+			builder.addVertex(sky, -size, -100.0F, size).setUv(u1, v1);
+			builder.addVertex(sky, size, -100.0F, size).setUv(u0, v1);
+			builder.addVertex(sky, size, -100.0F, -size).setUv(u0, v0);
+			builder.addVertex(sky, -size, -100.0F, -size).setUv(u1, v0);
+			BufferUploader.drawWithShader(builder.buildOrThrow());
+		}
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.defaultBlendFunc();
 

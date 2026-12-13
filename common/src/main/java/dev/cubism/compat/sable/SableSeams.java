@@ -1,5 +1,6 @@
 package dev.cubism.compat.sable;
 
+import dev.cubism.compat.sable.mixin.SubLevelAccessor;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamCrossing;
@@ -9,6 +10,7 @@ import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import net.minecraft.server.level.ServerLevel;
@@ -119,9 +121,12 @@ public final class SableSeams {
 		double nz = m[6] * pos.x + m[7] * pos.y + m[8] * pos.z + m[11];
 		pos.set(nx, ny, nz);
 
-		Matrix3d mat = new Matrix3d(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
-		Quaterniond turn = new Quaterniond().setFromNormalized(mat);
+		Quaterniond turn = turn(m);
 		rot.premul(turn);
+		if (body instanceof SubLevelAccessor accessor) {
+			// Sable takes the velocity of a body from the change since its last pose, which must cross the seam too
+			carry(m, accessor.cubism$lastPose());
+		}
 
 		Vector3d linear = pipeline.getLinearVelocity(body, new Vector3d());
 		Vector3d angular = pipeline.getAngularVelocity(body, new Vector3d());
@@ -179,6 +184,21 @@ public final class SableSeams {
 		Vec3 cubePos = layout.cubeOffset(SeamLayout.SPACE, pos.x(), pos.y(), pos.z());
 		double radial = Math.max(Math.abs(cubePos.x), Math.max(Math.abs(cubePos.y), Math.abs(cubePos.z)));
 		return new Vector3d(pos.x(), layout.surfaceY + radial - layout.radius, pos.z());
+	}
+
+	/** Moves a pose by the rigid motion {@code m} of a seam, the same way {@link #crossIfNeeded} moves a body. */
+	public static void carry(int[] m, Pose3d pose) {
+		Vector3d p = pose.position();
+		double x = m[0] * p.x + m[1] * p.y + m[2] * p.z + m[9];
+		double y = m[3] * p.x + m[4] * p.y + m[5] * p.z + m[10];
+		double z = m[6] * p.x + m[7] * p.y + m[8] * p.z + m[11];
+		p.set(x, y, z);
+		pose.orientation().premul(turn(m));
+	}
+
+	private static Quaterniond turn(int[] m) {
+		Matrix3d mat = new Matrix3d(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+		return new Quaterniond().setFromNormalized(mat);
 	}
 
 	private static void rotateInPlace(int[] m, Vector3d v) {

@@ -50,10 +50,38 @@ public abstract class FlowingFluidMixin {
 	 * diagonal finds the ground of that face below it.
 	 */
 	@WrapOperation(
-		method = {"spread", "spreadToSides", "getNewLiquid"},
+		method = {"spread", "spreadToSides", "getNewLiquid", "lambda$getSpread$4"},
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
 	)
 	private BlockState cubism$readAcrossSeam(Level level, BlockPos pos, Operation<BlockState> original) {
+		SeamLayout layout = level instanceof ServerLevel serverLevel ? SeamLayout.of(serverLevel) : null;
+		return layout == null ? original.call(level, pos) : SeamInteraction.stateAcrossSeam((ServerLevel) level, layout, pos);
+	}
+
+	@WrapOperation(
+		method = "lambda$getSpread$3",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
+	)
+	private static BlockState cubism$spreadReadAcrossSeam(Level level, BlockPos pos, Operation<BlockState> original) {
+		SeamLayout layout = level instanceof ServerLevel serverLevel ? SeamLayout.of(serverLevel) : null;
+		return layout == null ? original.call(level, pos) : SeamInteraction.stateAcrossSeam((ServerLevel) level, layout, pos);
+	}
+
+	/** The slope search reads the neighbors of a fluid through a level reader, so it sees the next face the same way. */
+	@WrapOperation(
+		method = "lambda$getSlopeDistance$2",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelReader;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
+	)
+	private BlockState cubism$slopeReadAcrossSeam(LevelReader level, BlockPos pos, Operation<BlockState> original) {
+		SeamLayout layout = level instanceof ServerLevel serverLevel ? SeamLayout.of(serverLevel) : null;
+		return layout == null ? original.call(level, pos) : SeamInteraction.stateAcrossSeam((ServerLevel) level, layout, pos);
+	}
+
+	@WrapOperation(
+		method = "lambda$getSlopeDistance$1",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelReader;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;")
+	)
+	private static BlockState cubism$slopeStateAcrossSeam(LevelReader level, BlockPos pos, Operation<BlockState> original) {
 		SeamLayout layout = level instanceof ServerLevel serverLevel ? SeamLayout.of(serverLevel) : null;
 		return layout == null ? original.call(level, pos) : SeamInteraction.stateAcrossSeam((ServerLevel) level, layout, pos);
 	}
@@ -138,7 +166,7 @@ public abstract class FlowingFluidMixin {
 		// cleared storage outside the wedge stays dry.
 		SeamLayout layout = SeamLayout.of(serverLevel);
 		if (layout != null) {
-			if (!layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) {
+			if (layout.inRegion(pos.getX(), pos.getZ()) && !layout.insideWedge(pos.getX(), pos.getY(), pos.getZ())) {
 				ci.cancel();
 			} else if (this.cubism$waitForNeighborFace(serverLevel, layout, pos, fluidState)) {
 				ci.cancel();

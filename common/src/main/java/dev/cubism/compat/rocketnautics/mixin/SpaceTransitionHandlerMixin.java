@@ -9,10 +9,15 @@ import dev.devce.rocketnautics.content.physics.SpaceTransitionHandler;
 import dev.devce.rocketnautics.shaded.hipparchus.geometry.euclidean.threed.Rotation;
 import dev.devce.rocketnautics.shaded.orekit.time.AbsoluteDate;
 import dev.devce.rocketnautics.shaded.orekit.utils.TimeStampedPVCoordinates;
+import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Mixin;
@@ -60,5 +65,38 @@ public abstract class SpaceTransitionHandlerMixin {
 			return position;
 		}
 		return original.call(position, component, value);
+	}
+
+	/**
+	 * The warp turns a ship with {@link SpaceTransitionHandler#PREMUL_ROTATION}, and the velocity of the ship turns with
+	 * it, so the ship keeps moving the way it moved in deep space.
+	 */
+	@WrapOperation(
+		method = "exitLoadedFromDeepSpace",
+		at = @At(
+			value = "INVOKE",
+			target = "Ldev/egg/SubLevelWarper;WarpSubLevel(Ldev/ryanhcode/sable/sublevel/ServerSubLevel;Lnet/minecraft/world/level/Level;Lorg/joml/Vector3d;)I"
+		)
+	)
+	private static int cubism$turnVelocity(
+		ServerSubLevel subLevel,
+		Level level,
+		Vector3d position,
+		Operation<Integer> original
+	) {
+		Quaterniondc turn = SpaceTransitionHandler.PREMUL_ROTATION;
+		if (turn != null
+			&& CosmonauticsPlanet.layout(level) != null
+			&& SubLevelContainer.getContainer(subLevel.getLevel()) instanceof ServerSubLevelContainer container) {
+			PhysicsPipeline pipeline = container.physicsSystem().getPipeline();
+			Vector3d linear = pipeline.getLinearVelocity(subLevel, new Vector3d());
+			Vector3d angular = pipeline.getAngularVelocity(subLevel, new Vector3d());
+			pipeline.addLinearAndAngularVelocity(
+				subLevel,
+				turn.transform(linear, new Vector3d()).sub(linear),
+				turn.transform(angular, new Vector3d()).sub(angular)
+			);
+		}
+		return original.call(subLevel, level, position);
 	}
 }

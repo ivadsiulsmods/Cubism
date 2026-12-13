@@ -10,6 +10,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.cubism.CubismMod;
+import it.unimi.dsi.fastutil.shorts.ShortList;
 import dev.cubism.core.CoreCavern;
 import dev.cubism.worldgen.CubeSea;
 import dev.cubism.worldgen.CubeSettings;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -359,6 +361,18 @@ public abstract class NoiseBasedChunkGeneratorMixin implements CubeSettings.Hold
 					}
 				}
 			}
+		}
+		// The aquifer queues fluid updates for cells that were just cleared, and those would turn to air after generation.
+		ShortList[] queued = chunk.getPostProcessing();
+		for (int i = 0; i < queued.length; i++) {
+			if (queued[i] == null) {
+				continue;
+			}
+			int sectionY = chunk.getSectionYFromSectionIndex(i);
+			queued[i].removeIf((short packed) -> {
+				BlockPos pos = ProtoChunk.unpackOffsetCoordinates(packed, sectionY, chunk.getPos());
+				return !layout.insideWedge(pos.getX(), pos.getY(), pos.getZ());
+			});
 		}
 		if (changed) {
 			EnumSet<Heightmap.Types> types = EnumSet.noneOf(Heightmap.Types.class);

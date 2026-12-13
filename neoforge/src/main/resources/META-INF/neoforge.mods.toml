@@ -42,6 +42,9 @@ config = "cubism.compat.create.mixins.json"
 config = "cubism.compat.sable.mixins.json"
 
 [[mixins]]
+config = "cubism.client.compat.sable.mixins.json"
+
+[[mixins]]
 config = "cubism.compat.rocketnautics.mixins.json"
 
 [[mixins]]

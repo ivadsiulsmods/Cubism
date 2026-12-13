@@ -411,13 +411,13 @@ public final class SeamLayout {
 			&& !this.inRegion(pos.getMinBlockX(), pos.getMaxBlockZ()) && !this.inRegion(pos.getMaxBlockX(), pos.getMaxBlockZ());
 	}
 
-	/** Blocks under the wedge floor that a chunk still generates, for the caves and aquifers next to the wedge wall. */
+	/** Blocks under the wedge floor that the biome sampling of a chunk still reads, next to the wedge wall. */
 	private static final int WEDGE_FLOOR_MARGIN = 16;
 
 	/**
-	 * The storage Y, a section boundary, from which a chunk generates its terrain and biomes: a little under the lowest
-	 * wedge floor in it. Everything under the floor is cleared, and near the side of a face region the floor is high.
-	 * {@link Integer#MIN_VALUE} for a chunk that generates its whole column.
+	 * The storage Y, a section boundary, from which a chunk samples its biomes: a little under the lowest wedge floor in
+	 * it. It limits only the biome sampling, not the terrain fill, and near the side of a face region the floor is high.
+	 * {@link Integer#MIN_VALUE} for a chunk that samples its whole column.
 	 */
 	public int generationFloor(ChunkPos pos) {
 		if (this.nether || !this.inRegion(pos.getMiddleBlockX(), pos.getMiddleBlockZ())) {
@@ -939,6 +939,9 @@ public final class SeamLayout {
 		double ex = Math.max(Math.abs(sx - this.offsetX(this.faceIndexAt(sx))) - core, 0.0);
 		double ez = Math.max(Math.abs(sz) - core, 0.0);
 		double contour = rounding + seaLevel - this.surfaceY;
+		if (contour < 0.0) {
+			return DimensionType.MIN_Y * 2;
+		}
 		double rise = contour * contour - ex * ex - ez * ez;
 		return rise < 0.0 ? DimensionType.MIN_Y * 2 : (int) Math.ceil(this.centerY + core + Math.sqrt(rise));
 	}

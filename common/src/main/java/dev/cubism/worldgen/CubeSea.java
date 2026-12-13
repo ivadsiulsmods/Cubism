@@ -5,6 +5,7 @@ import dev.cubism.cube.SeamLayout;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -143,6 +144,9 @@ public final class CubeSea {
 				return state;
 			}
 			Aquifer.FluidStatus sea = picker.computeFluid(x, y, z);
+			if (sea.fluidLevel <= DimensionType.MIN_Y * 2) {
+				return state;
+			}
 			return Math.abs(y - sea.fluidLevel) <= SEA_BARRIER_RANGE ? sea.at(y) : state;
 		}
 		// The aquifer cell at the edge reaches one cell in from the band, and its low level left air under the sea there.
@@ -150,6 +154,9 @@ public final class CubeSea {
 			return state;
 		}
 		Aquifer.FluidStatus sea = picker.computeFluid(x, y, z);
+		if (sea.fluidLevel <= DimensionType.MIN_Y * 2) {
+			return state;
+		}
 		// Above the flat sea level and deeper than the surface layer, the aquifer keeps its own water and dry caves.
 		return y >= sea.fluidLevel - SEA_SURFACE_DEPTH && y < seaLevel ? sea.at(y) : state;
 	}
