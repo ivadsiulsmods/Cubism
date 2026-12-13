@@ -15,7 +15,7 @@ import xaero.hud.minimap.waypoint.render.world.WaypointWorldRenderer;
  */
 @Mixin(value = WaypointWorldRenderer.class, remap = false)
 public abstract class WaypointWorldRendererMixin {
-	private static final String RENDER_ELEMENT = "renderElement(Lxaero/common/minimap/waypoints/Waypoint;ZZDFDDLxaero/hud/minimap/element/render/MinimapElementRenderInfo;Lxaero/hud/minimap/element/render/MinimapElementGraphics;Lxaero/lib/client/graphics/XaeroBufferProvider;)Z";
+	private static final String RENDER_ELEMENT = "renderElement(Lxaero/common/minimap/waypoints/Waypoint;ZZDFDDLxaero/hud/minimap/element/render/MinimapElementRenderInfo;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;)Z";
 
 	@WrapOperation(method = RENDER_ELEMENT, at = @At(value = "INVOKE", target = "Lxaero/common/minimap/waypoints/Waypoint;getX(D)I"))
 	private int cubism$shownX(Waypoint waypoint, double scale, Operation<Integer> original) {

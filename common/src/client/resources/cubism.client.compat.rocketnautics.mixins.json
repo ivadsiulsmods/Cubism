@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "dev.cubism.client.compat.rocketnautics.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"SkyDataHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
