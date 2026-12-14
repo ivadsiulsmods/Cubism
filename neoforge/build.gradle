@@ -8,6 +8,8 @@ def supportedCompat = [
 	'iris',
 	'create',
 	'sable',
+	'simulated',
+	'aeroworks',
 	'rocketnautics',
 	'chunky',
 	'voicechat',

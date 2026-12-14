@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "dev.cubism.compat.aeroworks.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"GyroscopeControllerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

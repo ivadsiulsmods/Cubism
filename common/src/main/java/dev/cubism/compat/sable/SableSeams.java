@@ -3,7 +3,6 @@ package dev.cubism.compat.sable;
 import dev.cubism.compat.sable.mixin.SubLevelAccessor;
 import dev.cubism.CubismMod;
 import dev.cubism.cube.SeamLayout;
-import dev.cubism.platform.Platform;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.ryanhcode.sable.Sable;
@@ -12,6 +11,7 @@ import dev.ryanhcode.sable.api.physics.PhysicsPipelineBody;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
@@ -19,6 +19,7 @@ import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.Entity;
@@ -33,8 +34,11 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -46,14 +50,11 @@ public final class SableSeams {
 	private static final Vector3dc ZERO = new Vector3d();
 	/** Blocks around a body that must tick before it crosses: Sable takes one block around its box. */
 	private static final double ARRIVAL_MARGIN = 2.0;
+	/** Blocks before a diagonal at which chunks on the neighbor face start getting simulation tickets. */
+	private static final double PRELOAD_LEAD = 16.0;
 	/** The ticket of a chunk under a crossing body makes the chunk tick its blocks and entities. */
 	private static final int ARRIVAL_TICKET_RADIUS = 2;
 	private static final Map<PhysicsPipelineBody, Vec3> POSITIONS = Collections.synchronizedMap(new WeakHashMap<>());
-	/**
-	 * Create Cosmonautics takes ships from the faces to its deep space under the height where Cubism would move them to
-	 * its space region (see CosmonauticsPlanet), so ships on the faces stay out of that region.
-	 */
-	private static final boolean COSMONAUTICS = Platform.INSTANCE.isModLoaded("rocketnautics");
 
 	private SableSeams() {}
 
@@ -107,8 +108,7 @@ public final class SableSeams {
 
 	/**
 	 * Moves a Sable physics body across a cube seam or into/out of space when its center passes the diagonal or space
-	 * boundary, rotating its pose and velocities by the same rigid motion as entities. With Create Cosmonautics a body
-	 * on a face only crosses seams.
+	 * boundary, rotating its pose, velocities, bounds and standing entities by the same rigid motion.
 	 */
 	public static void crossIfNeeded(
 		ServerLevel level, PhysicsPipeline pipeline, PhysicsPipelineBody body, Vector3d pos, Quaterniond rot
@@ -121,21 +121,28 @@ public final class SableSeams {
 		if (region < 0) {
 			return;
 		}
-		int toFace = COSMONAUTICS && region != SeamLayout.SPACE ? -1 : layout.spaceHandoff(region, pos.x, pos.y, pos.z, -1, 0.0);
+		if (body instanceof SubLevel subLevel && region != SeamLayout.SPACE) {
+			prewarmApproachingSeam(level, layout, subLevel, region, pos);
+		}
+		int toFace = layout.spaceHandoff(region, pos.x, pos.y, pos.z, -1, 0.0);
+		boolean forced = false;
 		if (toFace < 0 && region != SeamLayout.SPACE) {
 			int cross = layout.crossingFace(pos.x, pos.y, pos.z, SeamCrossing.MARGIN);
 			if (cross >= 0) {
 				toFace = layout.crossingTarget(region, cross, pos.x, pos.y, pos.z);
+				forced = layout.crossingFace(pos.x, pos.y, pos.z, SeamCrossing.FORCED_MARGIN) >= 0;
 			}
 		}
-		if (toFace < 0 || toFace == region || COSMONAUTICS && toFace == SeamLayout.SPACE) {
+		if (toFace < 0 || toFace == region) {
 			return;
 		}
 		int[] m = layout.motion(region, toFace);
 		double nx = m[0] * pos.x + m[1] * pos.y + m[2] * pos.z + m[9];
 		double ny = m[3] * pos.x + m[4] * pos.y + m[5] * pos.z + m[10];
 		double nz = m[6] * pos.x + m[7] * pos.y + m[8] * pos.z + m[11];
-		if (body instanceof SubLevel subLevel && !arrivalLoaded(level, subLevel, nx, nz)) {
+		// Wait briefly for neighbor face chunks so Sable does not generate them on the server thread, but cross once past
+		// FORCED_MARGIN or into empty space so the sub-level never drifts out of bounds and gets unloaded.
+		if (toFace != SeamLayout.SPACE && !forced && body instanceof SubLevel subLevel && !arrivalLoaded(level, subLevel, nx, nz)) {
 			return;
 		}
 		pos.set(nx, ny, nz);
@@ -156,6 +163,64 @@ public final class SableSeams {
 		pipeline.resetVelocity(body);
 		pipeline.addLinearAndAngularVelocity(body, linear, angular);
 		pipeline.wakeUp(body);
+
+		if (body instanceof ServerSubLevel serverSubLevel) {
+			serverSubLevel.forceUpdateGlobalBounds();
+			((SubLevelAccessor) serverSubLevel).cubism$lastGlobalBounds().set(serverSubLevel.boundingBox());
+			carryTrackingEntities(level, layout, serverSubLevel, region, toFace, m);
+		}
+	}
+
+	/** Starts loading chunks on the neighbor face when a body gets close to a seam so crossing does not stall. */
+	private static void prewarmApproachingSeam(ServerLevel level, SeamLayout layout, SubLevel subLevel, int region, Vector3d pos) {
+		double past = layout.pastWedge(region, pos.x, pos.y, pos.z);
+		if (past <= -PRELOAD_LEAD) {
+			return;
+		}
+		double lx = pos.x - layout.offsetX(region) - 0.5;
+		double lz = pos.z - 0.5;
+		double px = pos.x + (Math.abs(lx) >= Math.abs(lz) ? Math.copySign(PRELOAD_LEAD + 2.0, lx) : 0.0);
+		double pz = pos.z + (Math.abs(lz) > Math.abs(lx) ? Math.copySign(PRELOAD_LEAD + 2.0, lz) : 0.0);
+		int cross = layout.crossingFace(px, pos.y, pz, SeamCrossing.MARGIN);
+		if (cross < 0) {
+			return;
+		}
+		int toFace = layout.crossingTarget(region, cross, px, pos.y, pz);
+		if (toFace < 0 || toFace == region || toFace == SeamLayout.SPACE) {
+			return;
+		}
+		int[] m = layout.motion(region, toFace);
+		double nx = m[0] * pos.x + m[1] * pos.y + m[2] * pos.z + m[9];
+		double nz = m[6] * pos.x + m[7] * pos.y + m[8] * pos.z + m[11];
+		arrivalLoaded(level, subLevel, nx, nz);
+	}
+
+	/**
+	 * Moves entities standing on {@code subLevel} across the seam in the same tick as the sub-level. Otherwise Sable
+	 * transforms their old-face position through the new-face pose and flings them across the world.
+	 */
+	private static void carryTrackingEntities(
+		ServerLevel level, SeamLayout layout, ServerSubLevel subLevel, int fromRegion, int toFace, int[] m
+	) {
+		List<Entity> tracked = new ArrayList<>();
+		for (Entity entity : level.getAllEntities()) {
+			if (!entity.isPassenger()
+				&& Sable.HELPER.getTrackingSubLevel(entity) == subLevel
+				&& SeamInteraction.regionFace(layout, entity.getX(), entity.getZ()) == fromRegion) {
+				tracked.add(entity);
+			}
+		}
+		for (Entity entity : tracked) {
+			SeamCrossing.Turned turned = SeamCrossing.turned(layout, entity, toFace);
+			Vec3 at = SeamCrossing.turnedFeet(m, entity, entity.position());
+			if (entity instanceof ServerPlayer player) {
+				player.teleportTo(level, at.x, at.y, at.z, turned.yRot(), turned.xRot());
+			} else {
+				entity.teleportTo(level, at.x, at.y, at.z, Set.of(), turned.yRot(), turned.xRot());
+			}
+			entity.setDeltaMovement(turned.velocity());
+			entity.hurtMarked = true;
+		}
 	}
 
 	/**
@@ -230,20 +295,23 @@ public final class SableSeams {
 
 	/** Moves a pose by the rigid motion {@code m} of a seam, the same way {@link #crossIfNeeded} moves a body. */
 	public static void carry(int[] m, Pose3d pose) {
-		Vector3d p = pose.position();
+		moveInPlace(m, pose.position());
+		pose.orientation().premul(turn(m));
+	}
+
+	public static void moveInPlace(int[] m, Vector3d p) {
 		double x = m[0] * p.x + m[1] * p.y + m[2] * p.z + m[9];
 		double y = m[3] * p.x + m[4] * p.y + m[5] * p.z + m[10];
 		double z = m[6] * p.x + m[7] * p.y + m[8] * p.z + m[11];
 		p.set(x, y, z);
-		pose.orientation().premul(turn(m));
 	}
 
-	private static Quaterniond turn(int[] m) {
+	public static Quaterniond turn(int[] m) {
 		Matrix3d mat = new Matrix3d(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
 		return new Quaterniond().setFromNormalized(mat);
 	}
 
-	private static void rotateInPlace(int[] m, Vector3d v) {
+	public static void rotateInPlace(int[] m, Vector3d v) {
 		double x = m[0] * v.x + m[1] * v.y + m[2] * v.z;
 		double y = m[3] * v.x + m[4] * v.y + m[5] * v.z;
 		double z = m[6] * v.x + m[7] * v.y + m[8] * v.z;

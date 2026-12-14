@@ -15,10 +15,8 @@ import dev.devce.rocketnautics.shaded.orekit.time.AbsoluteDate;
 import dev.devce.rocketnautics.shaded.orekit.utils.TimeStampedPVCoordinates;
 import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
@@ -30,23 +28,28 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Create Cosmonautics on a Cubism overworld. The Cosmonautics planet of the overworld gets the size of the cube, and
- * ships move between its six faces and deep space by the cube frame of Cubism: a ship that leaves a face starts in
- * deep space above that face of the planet, and a ship that comes down lands on the face under it.
+ * Create Cosmonautics on a Cubism overworld. Ships rise from any face into Cubism's local space region first and cross
+ * into Cosmonautics deep space only at orbital altitude, where the planet already reads at its deep-space size. Coming
+ * back places the ship back into Cubism's space region just below that altitude so re-entry onto any face is smooth.
  *
  * <p>Cosmonautics reads its planets from data packs before the server knows which world it loads, so the universe is
  * built again with the cube size once the overworld exists.
  */
 public final class CosmonauticsPlanet {
-	/** Ships go to deep space above this storage Y. Under it a face can store a ship on any side of the cube. */
-	public static final int TRANSFER_Y = 312;
-	/** Ships that come back from deep space appear at this storage Y, under {@link #TRANSFER_Y} so they do not leave again at once. */
-	public static final int ARRIVAL_Y = 276;
+	/** Minimum radial altitude above the cube surface for entering Cosmonautics deep space. */
+	private static final int MIN_DEEP_SPACE_ALTITUDE = 960;
+	/** Maximum radial altitude above the cube surface for entering Cosmonautics deep space on huge cubes. */
+	private static final int MAX_DEEP_SPACE_ALTITUDE = 2400;
+	/** Multiplier on the cube radius for the deep-space transfer altitude. */
+	private static final int DEEP_SPACE_RADIUS_MULT = 8;
 	/**
-	 * How far over the transfer height a ship starts in deep space. Cosmonautics adds 1000 blocks for planets millions
-	 * of blocks across, which is several times the size of a cube.
+	 * How far past the transfer altitude a ship starts in deep space, along its radial direction. Keeping this small
+	 * makes the cube planet match the visual size it had right before the transition, and lets a ship return by moving
+	 * just a short distance back toward the planet.
 	 */
-	public static final double START_OFFSET = 128.0;
+	public static final double START_OFFSET = 32.0;
+	/** How far below the transfer altitude a returning ship re-enters Cubism's space region. */
+	private static final double RETURN_OFFSET = 48.0;
 	/** Cosmonautics transfers at 20000 blocks when a planet does not say. */
 	private static final int DEFAULT_TRANSFER_HEIGHT = 20000;
 	/**
@@ -108,6 +111,46 @@ public final class CosmonauticsPlanet {
 		return cubeRadius == appliedRadius ? null : planetFiles;
 	}
 
+	/** Radial altitude above the cube surface at which ships cross between Cubism space and Cosmonautics deep space. */
+	public static int deepSpaceAltitude(int radius) {
+		return Math.clamp(radius * DEEP_SPACE_RADIUS_MULT, MIN_DEEP_SPACE_ALTITUDE, MAX_DEEP_SPACE_ALTITUDE);
+	}
+
+	/**
+	 * Distance from the cube surface to a storage position, using the same box metric that Cosmonautics uses in
+	 * {@code DeepSpaceInstance.tick}. Works on every face and in Cubism's space region.
+	 */
+	public static double cubeSurfaceAltitude(SeamLayout layout, Vector3dc position) {
+		int region = layout.regionAt(Mth.floor(position.x()), Mth.floor(position.z()));
+		if (region < 0) {
+			return 0.0;
+		}
+		Vec3 cube = layout.cubeOffset(region, position.x(), position.y(), position.z());
+		return cubeSurfaceAltitude(cube.x, cube.y, cube.z, layout.radius);
+	}
+
+	private static double cubeSurfaceAltitude(double x, double y, double z, double radius) {
+		double dx = Math.max(0.0, Math.abs(x) - radius);
+		double dy = Math.max(0.0, Math.abs(y) - radius);
+		double dz = Math.max(0.0, Math.abs(z) - radius);
+		return Math.sqrt(dx * dx + dy * dy + dz * dz);
+	}
+
+	/** Nudges a storage position outward along the radial cube direction by {@code outward} blocks. */
+	public static Vector3d radialNudge(SeamLayout layout, Vector3dc position, double outward) {
+		int region = layout.regionOfX(Mth.floor(position.x()));
+		if (region != SeamLayout.SPACE) {
+			return new Vector3d(position.x(), position.y() + outward, position.z());
+		}
+		Vec3 cube = layout.cubeOffset(SeamLayout.SPACE, position.x(), position.y(), position.z());
+		double len = cube.length();
+		if (len < 1.0E-6) {
+			return new Vector3d(position.x(), position.y() + outward, position.z());
+		}
+		double s = outward / len;
+		return new Vector3d(position.x() + cube.x * s, position.y() + cube.y * s, position.z() + cube.z * s);
+	}
+
 	/**
 	 * Sizes a planet before Cosmonautics builds it. The overworld gets the radius of the cube and keeps its surface
 	 * gravity. Its moons shrink by the same factor and move into an orbit inside the reach of the smaller planet.
@@ -121,7 +164,7 @@ public final class CosmonauticsPlanet {
 			double factor = radius / planet.radius.get();
 			planet.radius = Optional.of((double) radius);
 			planet.mu = planet.mu.map(mu -> mu * factor * factor);
-			planet.transferHeight = Optional.of(TRANSFER_Y);
+			planet.transferHeight = Optional.of(deepSpaceAltitude(radius));
 			overworldName = planet.name;
 			overworldScale = factor;
 			return;
@@ -163,46 +206,53 @@ public final class CosmonauticsPlanet {
 		Vector3D global = planetFrame.applyTo(new Vector3D(cube.x, cube.y, cube.z));
 		Vector3D globalVelocity = Vector3D.ZERO;
 		if (velocity != null) {
-			// Cosmonautics starts a resting ship moving up, so it does not start in the ground
-			Vector3dc moving = velocity.lengthSquared() < 1.0E-5 ? new Vector3d(0.0, 1.0, 0.0) : velocity;
+			// Cosmonautics starts a resting ship moving outward so it does not drop straight back into the planet
+			Vector3dc moving;
+			if (velocity.lengthSquared() < 1.0E-5) {
+				if (region == SeamLayout.SPACE && cube.lengthSqr() > 1.0E-6) {
+					Vec3 dir = cube.normalize();
+					moving = new Vector3d(dir.x, dir.y, dir.z);
+				} else {
+					moving = new Vector3d(0.0, 1.0, 0.0);
+				}
+			} else {
+				moving = velocity;
+			}
 			globalVelocity = rotation.applyTo(DeepSpaceHelper.adapt(moving)).add(global.crossProduct(planet.rotationDescription().getRotationRate()));
 		}
 		return Pair.of(new TimeStampedPVCoordinates(date, global, globalVelocity), rotation);
 	}
 
 	/**
-	 * The storage position at {@link #ARRIVAL_Y} on the face under a position in the planet frame, and the turn from
-	 * that frame to the storage of the face. Over terrain higher than the arrival height, the ship arrives above it.
+	 * Places a ship returning from deep space into Cubism's space region just below the deep-space transfer altitude,
+	 * along the same radial direction it came from, so the planet keeps the same size and orientation during re-entry.
 	 */
 	public static Pair<Vector3d, Quaterniond> toFace(SeamLayout layout, TimeStampedPVCoordinates coordinates, CubePlanet planet, Level world) {
 		Rotation planetFrame = planet.getRotationAtTime(coordinates.getDate()).compose(UP_TO_POLE, RotationConvention.VECTOR_OPERATOR);
 		Vector3D cube = planetFrame.applyInverseTo(coordinates.getPosition());
-		int face = 0;
-		double level = Double.NEGATIVE_INFINITY;
-		for (int i = 0; i < SeamLayout.FACES.length; i++) {
-			int[] m = layout.rotation(i);
-			double up = m[1] * cube.getX() + m[4] * cube.getY() + m[7] * cube.getZ();
-			if (up > level) {
-				level = up;
-				face = i;
-			}
+		double cx = cube.getX();
+		double cy = cube.getY();
+		double cz = cube.getZ();
+		double targetAlt = deepSpaceAltitude(layout.radius) - RETURN_OFFSET;
+		double minSpaceAlt = Math.max(64.0, layout.stratosphereTop() + 48.0 - layout.radius);
+		double currentAlt = cubeSurfaceAltitude(cx, cy, cz, layout.radius);
+		double norm = Math.sqrt(cx * cx + cy * cy + cz * cz);
+		if (norm < 1.0E-6) {
+			cy = layout.radius + targetAlt;
+		} else if (currentAlt > targetAlt || currentAlt < minSpaceAlt) {
+			double wantedAlt = Mth.clamp(currentAlt, minSpaceAlt, targetAlt);
+			double targetNorm = layout.radius + wantedAlt;
+			double scale = targetNorm / norm;
+			cx *= scale;
+			cy *= scale;
+			cz *= scale;
 		}
-		int[] m = layout.rotation(face);
-		double u = m[0] * cube.getX() + m[3] * cube.getY() + m[6] * cube.getZ();
-		double w = m[2] * cube.getX() + m[5] * cube.getY() + m[8] * cube.getZ();
-		// Toward the center of the cube down to the arrival height, so a ship over an edge lands near that edge
-		double arrival = ARRIVAL_Y - layout.centerY - 0.5;
-		double toArrival = level > 1.0E-6 ? arrival / level : 0.0;
-		double storageX = u * toArrival + layout.offsetX(face) + 0.5;
-		double storageZ = w * toArrival + 0.5;
-		double arrivalY = ARRIVAL_Y;
-		if (world instanceof ServerLevel serverLevel) {
-			int ground = serverLevel.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(storageX), Mth.floor(storageZ));
-			// A ship that comes down over a mountain arrives above it, and stays under the transfer height
-			arrivalY = Math.min(TRANSFER_Y - 12, Math.max(ARRIVAL_Y, ground + 24));
-		}
-		Vector3d storage = new Vector3d(storageX, arrivalY, storageZ);
-		Rotation toGlobal = planetFrame.compose(faceToCube(layout, face), RotationConvention.VECTOR_OPERATOR);
+		Vector3d storage = new Vector3d(
+			layout.offsetX(SeamLayout.SPACE) + 0.5 + cx,
+			layout.centerY + 0.5 + cy,
+			0.5 + cz
+		);
+		Rotation toGlobal = planetFrame.compose(faceToCube(layout, SeamLayout.SPACE), RotationConvention.VECTOR_OPERATOR);
 		return Pair.of(storage, DeepSpaceHelper.adapt(toGlobal).conjugate());
 	}
 

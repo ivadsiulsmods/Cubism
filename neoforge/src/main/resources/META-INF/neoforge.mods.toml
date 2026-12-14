@@ -45,6 +45,15 @@ config = "cubism.compat.sable.mixins.json"
 config = "cubism.client.compat.sable.mixins.json"
 
 [[mixins]]
+config = "cubism.compat.simulated.mixins.json"
+
+[[mixins]]
+config = "cubism.client.compat.simulated.mixins.json"
+
+[[mixins]]
+config = "cubism.compat.aeroworks.mixins.json"
+
+[[mixins]]
 config = "cubism.compat.rocketnautics.mixins.json"
 
 [[mixins]]

@@ -21,11 +21,11 @@ To play, select the **Cubism** world type when you create a world. The mod must 
 
 ## Mod support
 
-This version includes compatibility for Sodium 0.8, Iris 1.8.14, Create 6.0.10, Create Aeronautics 1.3.3 with Sable 2.0.6, Create Cosmonautics 26.12.310, Chunky, Simple Voice Chat, Entity Culling, Sound Physics Remastered, Xaero's Minimap, Xaero's World Map, and Lithostitched. Cubism does not work with Embeddium or Sodium before 0.8, and NeoForge refuses to start with them. Oculus has no version for Minecraft 1.21.1. Use Iris for shader packs.
+This version includes compatibility for Sodium 0.8, Iris 1.8.14, Create 6.0.10, Create Aeronautics 1.3.3 with Sable 2.0.6, Create: Aeroworks 1.5.0, Create Cosmonautics 26.12.310, Chunky, Simple Voice Chat, Entity Culling, Sound Physics Remastered, Xaero's Minimap, Xaero's World Map, and Lithostitched. Cubism does not work with Embeddium or Sodium before 0.8, and NeoForge refuses to start with them. Oculus has no version for Minecraft 1.21.1. Use Iris for shader packs.
 
 To use Sodium together with Create Aeronautics, use Sodium 0.8.13. Sodium 0.8.14 and later do not start with the Veil in Sable 2.0.6.
 
-With Create Cosmonautics, the overworld planet in deep space has the size of the cube. A ship goes to deep space when it rises past Y 312 over any face, and it comes back down above the terrain on the face under it. The Moon gets smaller by the same amount and orbits closer. You go to its dimension at Y 1400 and come down there at Y 400. On the cube, Cosmonautics draws its 3D sun, moon and planets aligned to the face you stand on in place of Cubism's flat sun and moon. A player who flies up without a ship goes to the space of Cubism, as before.
+With Create Cosmonautics, the overworld planet in deep space has the size of the cube, paints all six faces from the cube's terrain, and scales its cloud layers to the planet's size. A ship climbs into Cubism's local space first and crosses into Cosmonautics deep space once it reaches orbital altitude (`clamp(radius * 8, 960, 2400)` blocks above the surface). Flying back below that altitude returns the ship into Cubism's local space along the same direction so you descend smoothly toward whichever face is under you. The deep-space sky and shaders keep rendering even if you fly outside the instance border. The Moon gets smaller by the same amount and orbits closer. You go to its dimension at Y 1400 and come down there at Y 400. On the cube, Cosmonautics draws its 3D sun, moon and planets aligned to the face you stand on in place of Cubism's flat sun and moon. A player who flies up without a ship stays in Cubism's local space.
 
 In this version, every face uses the light of the face you stand on.
 

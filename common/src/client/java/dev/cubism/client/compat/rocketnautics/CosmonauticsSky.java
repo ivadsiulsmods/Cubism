@@ -74,6 +74,54 @@ public final class CosmonauticsSky {
 		}
 	}
 
+	/**
+	 * Draws Cosmonautics' cloud shells with UVs scaled to the cube planet's radius so small cubes show proportionally
+	 * sized cloud formations instead of squeezing an Earth-scale cloud sheet onto each tiny face.
+	 */
+	public static void renderScaledClouds(
+		VertexConsumer builder, Matrix4f matrix, float size, float uOffset, float vOffset,
+		float r, float g, float b, float a, boolean sphere, double planetRadius
+	) {
+		float uvScale = Mth.clamp((float) Math.sqrt(planetRadius / 1536.0), 0.25F, 1.0F);
+		int grid = sphere ? SPHERE_GRID : 1;
+		Vector3d corner = new Vector3d();
+		for (int face = 0; face < 6; face++) {
+			double[][] corners = CosmonauticsPlanet.meshCorners(face);
+			// Offset each face slightly in the repeating cloud texture so adjacent faces do not mirror identically
+			float faceU = uOffset + (face % 3) * 0.37F;
+			float faceV = vOffset + (face / 3) * 0.53F;
+			for (int gv = 0; gv < grid; gv++) {
+				for (int gu = 0; gu < grid; gu++) {
+					float uA = (float) gu / grid;
+					float uB = (float) (gu + 1) / grid;
+					float vA = (float) gv / grid;
+					float vB = (float) (gv + 1) / grid;
+					cloudVertex(builder, matrix, corners, corner, uA, vA, size, uA * uvScale + faceU, vA * uvScale + faceV, r, g, b, a, sphere);
+					cloudVertex(builder, matrix, corners, corner, uA, vB, size, uA * uvScale + faceU, vB * uvScale + faceV, r, g, b, a, sphere);
+					cloudVertex(builder, matrix, corners, corner, uB, vB, size, uB * uvScale + faceU, vB * uvScale + faceV, r, g, b, a, sphere);
+					cloudVertex(builder, matrix, corners, corner, uB, vA, size, uB * uvScale + faceU, vA * uvScale + faceV, r, g, b, a, sphere);
+				}
+			}
+		}
+	}
+
+	private static void cloudVertex(
+		VertexConsumer builder, Matrix4f matrix, double[][] corners, Vector3d point, float u, float v, float size,
+		float texU, float texV, float r, float g, float b, float a, boolean sphere
+	) {
+		point.set(
+			Mth.lerp(v, Mth.lerp(u, corners[0][0], corners[3][0]), Mth.lerp(u, corners[1][0], corners[2][0])),
+			Mth.lerp(v, Mth.lerp(u, corners[0][1], corners[3][1]), Mth.lerp(u, corners[1][1], corners[2][1])),
+			Mth.lerp(v, Mth.lerp(u, corners[0][2], corners[3][2]), Mth.lerp(u, corners[1][2], corners[2][2]))
+		);
+		if (sphere) {
+			point.normalize();
+		}
+		builder.addVertex(matrix, (float) point.x * size, (float) point.y * size, (float) point.z * size)
+			.setColor(r, g, b, a)
+			.setUv(texU, texV);
+	}
+
 	private static void vertex(
 		VertexConsumer builder, Matrix4f matrix, double[][] corners, Vector3d point, float u, float v, float size, int face,
 		float r, float g, float b, float a, boolean sphere

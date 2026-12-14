@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "dev.cubism.compat.simulated.mixin",
+	"plugin": "dev.cubism.compat.CompatMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"PhysicsStaffDragSessionMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
