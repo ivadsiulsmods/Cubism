@@ -206,10 +206,11 @@ public final class CubeClimate {
 		return entries.stream().filter(entry -> this.water.get(entry.getSecond()) == kind).toList();
 	}
 
-	/** Vanilla gives each surface biome a point at depth 0 and one at depth 1. Cave biomes have ranges between. */
+	/** Terralith uses a range ending at depth 0 for the surface. Vanilla also repeats surface points at depth 1. */
 	private static boolean isSurface(Climate.ParameterPoint point) {
 		Climate.Parameter depth = point.depth();
-		return depth.min() == depth.max() && (depth.min() == SURFACE_DEPTH || depth.min() == SURFACE_DEEP_DEPTH);
+		return depth.min() <= SURFACE_DEPTH && depth.max() >= SURFACE_DEPTH
+			|| depth.min() == SURFACE_DEEP_DEPTH && depth.max() == SURFACE_DEEP_DEPTH;
 	}
 
 	private enum Water {

@@ -3,6 +3,8 @@ package dev.cubism.worldgen;
 import com.mojang.serialization.MapCodec;
 import dev.cubism.core.CoreCavern;
 import dev.cubism.cube.CubePlanetMath;
+import dev.cubism.cube.SeamLayout;
+import dev.cubism.platform.Platform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
@@ -98,12 +100,13 @@ public final class CubeDensityFunctions {
 	}
 
 	/** The router of a random state rewritten to work on the cube in world coordinates. The noises of the state stay. */
-	public static NoiseRouter rewriteRouter(
-		RandomState state, NoiseRouter router, int centerY, int radiusBlocks, int surfaceY, int innerBedrockRadius, int deepslateDepth, int rounding,
-		int land
-	) {
-		DensityFunction.Visitor rule = cubeRule(state, centerY, radiusBlocks, radiusBlocks, surfaceY, innerBedrockRadius, deepslateDepth, rounding, land, false);
-		return map(router, fn -> fn.mapAll(rule));
+	public static NoiseRouter rewriteRouter(RandomState state, NoiseRouter router, SeamLayout layout) {
+		DensityFunction.Visitor rule = cubeRule(
+			state, layout.centerY, layout.radius, layout.radius, layout.surfaceY, layout.innerBedrockRadius, layout.deepslateDepth,
+			layout.edgeRounding(), layout.land(), false
+		);
+		SeamDensity.FaceVisitor preview = new SeamDensity.FaceVisitor(layout, true, rule);
+		return map(router, fn -> fn.mapAll(preview));
 	}
 
 	/**
@@ -116,6 +119,7 @@ public final class CubeDensityFunctions {
 		RandomState state, int centerY, int radiusBlocks, int surfaceNoiseRadius, int surfaceY, int innerBedrockRadius, int deepslateDepth, int rounding,
 		int land, boolean squareFloor
 	) {
+		boolean lithosphere = !squareFloor && (Platform.INSTANCE.isModLoaded("mr_lithosphere") || Platform.INSTANCE.isModLoaded("lithosphere"));
 		return new DensityFunction.Visitor() {
 			@Override
 			public DensityFunction apply(DensityFunction fn) {
@@ -123,6 +127,9 @@ public final class CubeDensityFunctions {
 				// near an edge, and storage Y 0 is deep under the surface.
 				if (fn instanceof DensityFunctions.Marker marker
 					&& (marker.type() == DensityFunctions.Marker.Type.FlatCache || marker.type() == DensityFunctions.Marker.Type.Cache2D)) {
+					if (lithosphere && marker.type() == DensityFunctions.Marker.Type.FlatCache) {
+						return marker;
+					}
 					return marker.wrapped();
 				}
 				if (fn instanceof DensityFunctions.HolderHolder holder) {
@@ -133,6 +140,11 @@ public final class CubeDensityFunctions {
 					if (noise != null) {
 						return noise;
 					}
+				}
+				// Lithosphere fades its tallest peaks into air above Y 500. End the fade one noise cell below the ceiling.
+				if (lithosphere && fn instanceof DensityFunctions.YClampedGradient gradient && gradient.fromY() >= CubePlanetMath.BUILD_TOP_Y) {
+					int top = CubePlanetMath.BUILD_TOP_Y - 8;
+					fn = DensityFunctions.yClampedGradient(top - (gradient.toY() - gradient.fromY()), top, gradient.fromValue(), gradient.toValue());
 				}
 				return transformNode(
 					state, fn, centerY, radiusBlocks, surfaceNoiseRadius, surfaceY, innerBedrockRadius, deepslateDepth, rounding, land, squareFloor

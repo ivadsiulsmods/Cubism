@@ -4,6 +4,8 @@
 	"plugin": "dev.cubism.compat.CompatMixinPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"FaceNoiseMixin",
+		"RegistryDataLoaderMixin",
 		"StructurePoolGeneratorMixin"
 	],
 	"injectors": {

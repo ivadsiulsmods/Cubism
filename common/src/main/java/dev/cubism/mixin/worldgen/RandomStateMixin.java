@@ -1,6 +1,5 @@
 package dev.cubism.mixin.worldgen;
 
-import dev.cubism.cube.CubePlanetMath;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.worldgen.CubeDensityFunctions;
 import dev.cubism.worldgen.FlatDensitySampler;
@@ -58,8 +57,7 @@ public abstract class RandomStateMixin implements SeamRandomState {
 		}
 		this.layout = null;
 		this.router = CubeDensityFunctions.rewriteRouter(
-			(RandomState) (Object) this, CubeDensityFunctions.withClimateShift(this.plainRouter, temperature, humidity), layout.centerY, layout.radius,
-			CubePlanetMath.TOP_SURFACE_Y, layout.innerBedrockRadius, layout.deepslateDepth, layout.edgeRounding(), layout.land()
+			(RandomState) (Object) this, CubeDensityFunctions.withClimateShift(this.plainRouter, temperature, humidity), layout
 		);
 		this.sampler = cubism$climateSampler(this.router, this.sampler.spawnTarget());
 	}

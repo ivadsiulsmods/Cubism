@@ -25,6 +25,8 @@ This version includes compatibility for Sodium 0.8, Iris 1.8.14, Create 6.0.10, 
 
 To use Sodium together with Create Aeronautics, use Sodium 0.8.13. Sodium 0.8.14 and later do not start with the Veil in Sable 2.0.6.
 
+For a new Cubism world on Minecraft 1.21.1, install Lithostitched 1.8.1 with Lithosphere 1.9 for terrain, Terralith 2.6.2 for biomes and terrain, or both. With both installed, Lithosphere shapes the terrain and Terralith supplies the biomes and surface blocks. The cube keeps its build limit of Y 319. Tall peaks taper off below that limit. World generation takes longer with Lithosphere, especially with whole-cube pregeneration.
+
 With Create Cosmonautics, the overworld planet in deep space has the size of the cube, paints all six faces from the cube's terrain, and scales its cloud layers to the planet's size. A ship climbs into Cubism's local space first and crosses into Cosmonautics deep space once it reaches orbital altitude (`clamp(radius * 8, 960, 2400)` blocks above the surface). Flying back below that altitude returns the ship into Cubism's local space along the same direction so you descend smoothly toward whichever face is under you. The deep-space sky and shaders keep rendering even if you fly outside the instance border. The Moon gets smaller by the same amount and orbits closer. You go to its dimension at Y 1400 and come down there at Y 400. On the cube, Cosmonautics draws its 3D sun, moon and planets aligned to the face you stand on in place of Cubism's flat sun and moon. A player who flies up without a ship stays in Cubism's local space.
 
 In this version, every face uses the light of the face you stand on.
